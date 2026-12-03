@@ -9,6 +9,7 @@ from typing import Optional
 from ... import fxtypes as T
 from ... import nodes as A
 from ...diagnostics import Diagnostics
+from ...aliases import canonical_annotation
 from ...fxtypes import Ty
 
 # Python operator precedence (higher binds tighter)
@@ -343,6 +344,9 @@ class PyEmitter:
         self.line(f"class {ci.name}{parent}:")
         self.indent()
         emitted = False
+        if "value" in ci.annots:
+            self.line("_fx_value = True              # copied on assignment, like a number")
+            emitted = True
         # static fields
         for vd in cd.fields:
             for item in vd.items:
@@ -455,13 +459,14 @@ class PyEmitter:
         while c is not None:
             chain.append(c)
             c = self.ck.classes.get(c.parent) if c.parent else None
-        out = []
+        out: list[tuple[T.FieldInfo, Optional[A.Expr]]] = []
+        seen: set[str] = set()
         for c in reversed(chain):
-            if c.builtin:
-                for f in c.fields.values():
-                    out.append((f, None))
-                continue
-            out += self._instance_fields(c, c.decl)
+            fields = [(f, None) for f in c.fields.values()] if c.builtin else self._instance_fields(c, c.decl)
+            for f, init in fields:
+                if f.name not in seen:        # (built-in errors each declare `message`: keep one)
+                    seen.add(f.name)
+                    out.append((f, init))
         return out
 
     def emit_auto_ctor(self, ci: T.ClassInfo, cd: A.ClassDecl) -> None:
@@ -909,15 +914,7 @@ class PyEmitter:
                 else:
                     value = self.store(item.init)
             elif "size" in annots:
-                size = self.x(annots["size"].args[0], P_MUL + 1)
-                if "init" in annots:
-                    iv = annots["init"].args[0]
-                    if T.is_collection(iv.ty) and iv.ty.kind != "tuple":
-                        value = f"[_rt.copy({self.x(iv, P_LAMBDA + 1)}) for _ in range({self.x(annots['size'].args[0], P_LAMBDA + 1)})]"
-                    else:
-                        value = f"[{self.x(iv, P_LAMBDA + 1)}] * {size}"
-                else:
-                    value = f"[{self.zero_value(T.elem(ty))}] * {size}"
+                value = self.sized(annots, s.type.args[0] if s.type.args else None, ty)
             elif T.is_collection(ty) and ty.kind != "tuple":
                 value = self.zero_value(ty)
             elif ty.kind == "maybe":
@@ -936,6 +933,22 @@ class PyEmitter:
             if "unordered" in annots and ty.kind == "set":
                 value = f"set({value})"            # @unordered: the plain (fastest) set
             self.line(f"{n} = {value}")
+
+    def sized(self, annots: dict, elem_te, ty: Ty) -> str:
+        """vector<T> @size(n) @init(v): n elements. When T itself is sized (vector<vector<int> @size(3) @init(0)>
+        @size(3): a grid), every element gets its own list."""
+        n = annots["size"].args[0]
+        size = self.x(n, P_MUL + 1)
+        if "init" in annots:
+            iv = annots["init"].args[0]
+            if T.is_collection(iv.ty) and iv.ty.kind != "tuple":
+                return f"[_rt.copy({self.x(iv, P_LAMBDA + 1)}) for _ in range({self.x(n, P_LAMBDA + 1)})]"
+            return f"[{self.x(iv, P_LAMBDA + 1)}] * {size}"
+        inner = {canonical_annotation(a.name): a for a in (elem_te.annots if elem_te is not None else [])}
+        if "size" in inner and inner["size"].args and elem_te is not None:
+            row = self.sized(inner, elem_te.args[0] if elem_te.args else None, T.elem(ty))
+            return f"[{row} for _ in range({self.x(n, P_LAMBDA + 1)})]"
+        return f"[{self.zero_value(T.elem(ty))}] * {size}"
 
     def zero_value(self, t: Ty) -> str:
         k = t.kind
@@ -1278,16 +1291,24 @@ class PyEmitter:
             return "None", P_ATOM
         return m(e)
 
+    def is_value_ty(self, ty: Optional[Ty]) -> bool:
+        """Types with value semantics that live in mutable objects: collections and @value classes."""
+        if ty is None:
+            return False
+        if T.is_collection(ty) and ty.kind != "tuple":
+            return True
+        ci = self.ck.classes.get(ty.name) if ty.kind == "class" else None
+        return ci is not None and "value" in ci.annots
+
     def copy_if_needed(self, code: str, ty: Optional[Ty]) -> str:
-        if ty is not None and T.is_collection(ty) and ty.kind != "tuple":
+        if self.is_value_ty(ty):
             return f"_rt.copy({code})"
         return code
 
     def store(self, e: A.Expr) -> str:
         """Code for a value being stored: collections read from a variable are copied (value semantics)."""
         code = self.x(e, P_LAMBDA + 1)
-        if isinstance(e, (A.Name, A.Member, A.Index)) and e.ty is not None and T.is_collection(e.ty) \
-                and e.ty.kind != "tuple":
+        if isinstance(e, (A.Name, A.Member, A.Index)) and self.is_value_ty(e.ty):
             return f"_rt.copy({code})"
         if isinstance(e, A.RangeExpr) and e.ty is not None and T.is_seq(e.ty):
             return f"list({self.range_code(e)})"

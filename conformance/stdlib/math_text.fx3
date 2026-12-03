@@ -1,0 +1,8 @@
+import Math;
+
+function[<>|<>] @entry main = Function() {
+    print(Math.sqrt(16.0), Math.pow(2.0, 10.0), Math.hypot(3.0, 4.0), Math.log10(1000.0));
+    print(round(Math.pi, 4), round(Math.e, 3), Math.gcd(12, 18), Math.lcm(4, 6), Math.factorial(10));
+    print(Math.isPrime(97), Math.isPrime(91), Math.clamp(15, 0, 10), Math.lerp(0.0, 10.0, 0.25));
+    print(round(Math.sin(0.0), 6), round(Math.cos(0.0), 6), abs(-3), floor(2.7), ceil(2.1));
+}

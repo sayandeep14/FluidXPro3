@@ -1,0 +1,6 @@
+function[<>|<>] @entry main = Function() {
+    int? m = none;
+    print("before");
+    int v = m.unwrap("m must be set before use");
+    print(v);
+}

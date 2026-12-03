@@ -1,0 +1,25 @@
+// A failure goes to the first catch that matches its class (or a parent); finally always runs.
+class @error Broke = Class(ValueError) { int @public code; }
+
+function[<int>|<int>] @fails(ValueError, IOError) risky = Function(int n) {
+    if (n == 1) { fail ValueError("bad value"); }
+    if (n == 2) { fail Broke(message = "broke", code = 7); }
+    if (n == 3) { fail FileNotFound("no file"); }
+    return n * 10;
+}
+
+function[<>|<>] @entry main = Function() {
+    repeat(int n in 0..4) {
+        try {
+            print("ok", risky(n));
+        } catch (Broke e) {
+            print("broke", e.message, e.code);
+        } catch (ValueError e) {
+            print("value", e.message);
+        } catch (IOError e) {
+            print("io", e.message);
+        } finally {
+            print("finally", n);
+        }
+    }
+}

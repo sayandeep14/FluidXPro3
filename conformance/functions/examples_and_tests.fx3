@@ -1,0 +1,10 @@
+// --fx3-test runs every @example and @test (the same on every target).
+function[<int>|<int>] @example(2 -> 4) @example(-3 -> 9) square = Function(int x) => x * x;
+
+function[<string>|<string>] @example("abc" -> "cba") reversed = Function(string s) => s.reverse();
+
+function[<>|<>] @test squares_add_up = Function() {
+    ensure(square(3) + square(4) == square(5), "3-4-5");
+}
+
+function[<>|<>] @entry main = Function() { print("main isn't run by --fx3-test"); }

@@ -71,6 +71,8 @@ int m = -7 % 3;             //  2 on every target
 //    bool       true / false
 //    none       none
 //    string     as is (inside collections: "quoted")
+//    char       as is (inside collections: "a", like a one-character
+//               string; fixed 2026-12-04 by the conformance suite)
 //    vector     [1, 2, 3]        set   {1, 2, 3}        map  {"a": 1}
 //    tuple      (1, "a")
 //    maybe      the value, or none

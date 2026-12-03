@@ -1,0 +1,30 @@
+class @open @abstract Animal = Class() {
+    string @public name;
+    function[<>|<string>] @abstract sound;
+    function[<>|<string>] describe = Function() => f"{this.name} says {this.sound()}";
+}
+
+class @open Dog = Class(Animal) {
+    function[<>|<string>] @override sound = Function() => "woof";
+}
+
+class Puppy = Class(Dog) {
+    function[<>|<string>] @override sound = Function() => "yip (" + super.sound() + ")";
+}
+
+class Counter = Class() {
+    int @static @public made = 0;
+    int count = 0;
+    function[<>|<>] @constructor make = Function() { Counter.made += 1; }
+    function[<>|<int>] next = Function() { this.count += 1; return this.count; }
+    function[<>|<bool>] @property even = Function() => this.count % 2 == 0;
+}
+
+function[<>|<>] @entry main = Function() {
+    vector<Animal> pets = [Dog("Rex"), Puppy("Bit")];
+    repeat(auto p in pets) { print(p.describe()); }
+    Counter a = Counter();
+    Counter b = Counter();
+    a.next();
+    print(a.next(), b.next(), a.even, b.even, Counter.made);
+}

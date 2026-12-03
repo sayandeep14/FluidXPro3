@@ -11,7 +11,7 @@ from fx3c.driver import compile_source
 from fx3c.fxtypes import INT
 from fx3c.ir import nodes as I
 
-PROGRAMS = sorted(Path(__file__).parent.joinpath("programs").glob("*.fx3"))
+PROGRAMS = sorted(Path(__file__).resolve().parents[3].joinpath("conformance").glob("*/*.fx3"))
 
 
 def lowered(src: str, file: str = "t.fx3") -> list[I.Module]:

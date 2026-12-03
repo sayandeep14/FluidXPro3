@@ -1,0 +1,16 @@
+function[<int, int>|<int, int>] divmod2 = Function(int a, int b) {
+    return a ~/ b, a % b;
+}
+
+function[<>|<>] @entry main = Function() {
+    tuple<string, int> p = ("Sam", 25);
+    auto [who, age] = p;
+    print(who, age, p.0, p[1]);
+    int [q, r] = divmod2(17, 5);
+    print(q, r);
+    auto [head, ...rest] = [1, 2, 3, 4];
+    print(head, rest);
+    vector<tuple<string, int>> pairs = [("a", 1), ("b", 2)];
+    repeat([string k, int v] in pairs) { print(k, v); }
+    repeat([int i, auto s] in ["x", "y"].enumerate()) { print(i, s); }
+}

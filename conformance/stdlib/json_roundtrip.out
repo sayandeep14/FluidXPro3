@@ -1,0 +1,6 @@
+pen 3 2 true
+true true
+cup 2 none
+{"name":"cup","qty":2,"price":null}
+{"b":[1,2],"a":true}
+{"name": "must be text", "qty": "must be between 1 and 99"}

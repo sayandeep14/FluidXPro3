@@ -1,0 +1,22 @@
+function[<int>|<function[<int>|<int>]>] adder = Function(int n) => Function(int x) => x + n;
+
+function[<>|<function[<>|<int>]>] counter = Function() {
+    int count = 0;
+    return Function() {
+        count += 1;
+        return count;
+    };
+}
+
+function[<>|<>] @entry main = Function() {
+    auto add5 = adder(5);
+    print(add5(1), adder(10)(1));
+    auto c1 = counter();
+    auto c2 = counter();
+    c1();
+    c1();
+    print(c1(), c2());
+    vector<function[<>|<int>]> fs = [];
+    repeat(int i in 0..3) { fs.add(Function() => i * 10); }
+    print(fs[0](), fs[1](), fs[2]());
+}

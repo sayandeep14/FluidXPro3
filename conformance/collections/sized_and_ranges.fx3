@@ -1,0 +1,13 @@
+function[<>|<>] @entry main = Function() {
+    vector<int> @size(3) @init(7) sevens;
+    vector<vector<int> @size(2) @init(0)> @size(2) grid;
+    grid[0][1] = 5;
+    print(sevens, grid);
+    vector<int> nums = 1..=5;
+    vector<int> evens = [n * 2 for n in 0..4];
+    vector<int> odd = [n for n in nums if n % 2 == 1];
+    print(nums, evens, odd);
+    set<int> a = {1, 2, 3};
+    set<int> b = {3, 4};
+    print(a.union(b), a.intersect(b), a.difference(b), a | b);
+}

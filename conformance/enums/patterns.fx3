@@ -1,0 +1,17 @@
+enum Expr = Enum { Num(int value), Add(int a, int b), Neg(int value), Zero }
+
+function[<Expr>|<int>] eval = Function(Expr e) {
+    return switch(@none; e) {
+        case(Num(v)).act(v);
+        case(Add(a, b) where a == b).act(a * 2);
+        case(Add(a, b)).act(a + b);
+        case(Neg(v)).act(-v);
+        case(Zero).act(0);
+    };
+}
+
+function[<>|<>] @entry main = Function() {
+    vector<Expr> es = [Expr.Num(4), Expr.Add(3, 3), Expr.Add(2, 5), Expr.Neg(7), Expr.Zero];
+    repeat(auto e in es) { print(e, eval(e)); }
+    print(Expr.Add(1, 2) == Expr.Add(1, 2), Expr.Add(1, 2) == Expr.Add(2, 1));
+}

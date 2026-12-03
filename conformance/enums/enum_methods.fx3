@@ -1,0 +1,16 @@
+enum Coin = Enum {
+    Penny, Nickel, Dime;
+    function[<>|<int>] cents = Function() {
+        return switch(@none; this) {
+            case(Penny).act(1);
+            case(Nickel).act(5);
+            case(Dime).act(10);
+        };
+    }
+}
+
+function[<>|<>] @entry main = Function() {
+    int total = 0;
+    repeat(auto c in Coin.all()) { total += c.cents(); }
+    print(total, Coin.Dime.cents(), Coin.from("Nickel"), Coin.Penny.index());
+}

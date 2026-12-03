@@ -310,7 +310,15 @@ function[<bytes>|<string>] @extern hashBlake3 = Native(rust = "blake3::hash", go
   - A loop condition or case pattern that needs statements first is lowered too: as a `loop` that checks at the top (so `continue` re-checks), with a first-pass flag for do-while, or as an if-chain for `case` (2026-12-04).
   - Lowering for everything fx3c checks, plus an IR printer (`fx3 show --ir`) and tests.
   - The Python backend stays on the AST for now. Moving it to the IR later is a separate, measured step.
-- [ ] **Phase 4: conformance suite, E-17 (M).**
+- [x] **Phase 4: conformance suite, E-17 (M).** Done 2026-12-04: `conformance/` (63 cases in 14 areas), `tools/conformance.py`, a CI job with the Go / Java / Rust / C++ toolchains.
+  - Writing the expected outputs from the spec found and fixed:
+    - `@value` classes weren't copied on assignment
+    - error classes inheriting from a built-in error didn't compile to valid Python
+    - `await t;` as a statement was read as a declaration
+    - a function-valued expression couldn't be called (`adder(10)(1)`)
+    - a grid's inner `@size` / `@init` was ignored
+    - a spec gap: how a character prints inside a collection
+  - Python passes all of them.
   - About 80 programs in `tests/conformance/` with expected stdout, stderr and exit code, covering every feature from Phase 2.
   - Python must pass all of them.
   - CI installs Go, a JDK, Rust and CMake.

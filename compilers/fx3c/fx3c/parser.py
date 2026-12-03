@@ -266,6 +266,8 @@ class Parser:
             if not (self.tok.kind == IDENT and ((nxt.kind == IDENT and nxt2.is_op("=", ";", ","))
                                                  or nxt.kind == ANNOT)):
                 return None
+            if self.tok.value in ("await", "spawn"):     # `await task;` is an expression, not a declaration
+                return None
         save = self.i
         try:
             ty = self.parse_type()

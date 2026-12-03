@@ -1677,6 +1677,8 @@ class Checker:
                 if "init" in annots:
                     for a in annots["init"].args:
                         self.require_assignable(self.expr(a, T.elem(ty)), T.elem(ty), a.span, "@init")
+                elif s.type is not None and s.type.args:
+                    self._check_inner_size(s.type.args[0], T.elem(ty))
             elif "init" in annots:
                 self.err("FX0503", "@init needs @size (the number of elements to fill)", annots["init"].span)
             if "default" in annots:
@@ -1704,6 +1706,24 @@ class Checker:
             if item.init is None and not self._default_assigned(ty, annots):
                 self.unassigned.add(item.sym)
         return s
+
+    def _check_inner_size(self, te: A.TypeExpr, ty: Ty) -> None:
+        """vector<vector<int> @size(3) @init(0)> @size(3): the element type's own @size / @init (a grid)."""
+        inner = {canonical_annotation(a.name): a for a in te.annots}
+        if "size" not in inner:
+            if "init" in inner:
+                self.err("FX0503", "@init needs @size (the number of elements to fill)", inner["init"].span)
+            return
+        if not T.is_seq(ty):
+            self.err("FX0503", "@size only works on list, vector and array", inner["size"].span)
+            return
+        for a in inner["size"].args:
+            self.require_assignable(self.expr(a, T.INT), T.INT, a.span, "@size")
+        if "init" in inner:
+            for a in inner["init"].args:
+                self.require_assignable(self.expr(a, T.elem(ty)), T.elem(ty), a.span, "@init")
+        elif te.args:
+            self._check_inner_size(te.args[0], T.elem(ty))
 
     def _default_assigned(self, ty: Ty, annots: dict) -> bool:
         return T.is_collection(ty) and ty.kind != "tuple" or ty.kind in ("maybe", "channel") or "size" in annots
@@ -3268,7 +3288,21 @@ class Checker:
             for a in e.args:
                 self.expr(a.value)
             return T.UNKNOWN
-        self.err("FX0465", "this can't be called", e.span)
+        # any other expression that gives a function: adder(10)(1), handlers[0](req)
+        ft = self.expr(f)
+        if ft.kind == "func" and len(ft.args) == 2:
+            params_t, ret = ft.args
+            ptys = list(params_t.args)
+            e.kind = "value"
+            if len(e.args) != len(ptys):
+                self.err("FX0464", f"this function takes {len(ptys)} value(s), {len(e.args)} given", e.span)
+            for a, pt in zip(e.args, ptys):
+                self.require_assignable(self.expr(a.value, pt), pt, a.value.span, "this argument")
+            return ret
+        if not T.is_unknown(ft):
+            self.err("FX0465", f"this can't be called: it is {ft}, not a function", e.span)
+        for a in e.args:
+            self.expr(a.value)
         return T.UNKNOWN
 
     def _fails_check(self, e: A.Call, fi: FuncInfo) -> None:

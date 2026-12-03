@@ -1,0 +1,8 @@
+function[<>|<>] @entry main = Function() {
+    float pi = 3.14159;
+    int big = 1234567;
+    print(f"{pi:.2} {pi:.0} {big:,} {0.256:%} {42:08} {255:x} {255:X} {5:b}");
+    print(f"[{"ab":>5}] [{"ab":<5}] [{"ab":^6}] [{7:>3}]");
+    string name = "Sam";
+    print(f"{name=}", f"\{literal\}");
+}

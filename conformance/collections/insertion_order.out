@@ -1,0 +1,10 @@
+{"zeta": 1, "alpha": 20, "mid": 3}
+alpha 20
+mid 3
+zeta 1
+["alpha", "mid", "zeta"] [20, 3, 1]
+{30, 10, 20, 5} true
+30
+10
+20
+5

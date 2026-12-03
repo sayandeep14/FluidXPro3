@@ -1,0 +1,25 @@
+function[<vector<T>>|<T?>] @generic(T: comparable) largest = Function(vector<T> xs) {
+    if (xs.isEmpty()) { return none; }
+    T best = xs[0];
+    repeat(auto x in xs) {
+        if (x > best) { best = x; }
+    }
+    return best;
+}
+
+class @generic(T) Stack = Class() {
+    vector<T> items;
+    function[<T>|<>] push = Function(T x) { this.items.add(x); }
+    function[<>|<T?>] pop = Function() => this.items.pop();
+    function[<>|<int>] size = Function() => this.items.size();
+}
+
+function[<>|<>] @entry main = Function() {
+    print(largest([3, 9, 2]), largest(["pear", "apple"]), largest([1.5, -2.0]));
+    vector<int> none_here = [];
+    print(largest(none_here));
+    Stack<string> s = Stack([]);
+    s.push("a");
+    s.push("b");
+    print(s.pop(), s.size(), s.pop(), s.pop());
+}

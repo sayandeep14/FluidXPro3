@@ -1,0 +1,29 @@
+// Results that don't depend on scheduling are the same on every target (targets.fx3 2h).
+function[<int>|<int>] slowSquare = Function(int n) {
+    sleep(5ms);
+    return n * n;
+}
+
+function[<>|<>] @async @entry main = Function() {
+    vector<task<int>> tasks = [];
+    repeat(int i in 1..=5) { tasks.add(spawn slowSquare(i)); }
+    int total = 0;
+    repeat(auto t in tasks) { total += await t; }
+    print("sum of squares", total);
+
+    atomic<int> hits = 0;
+    group @limit(3) {
+        repeat(int i in 0..50) { spawn Function() { hits += 1; }; }
+    }
+    print("hits", hits);
+
+    channel<int> @capacity(4) results;
+    vector<int> got = [];
+    task<> producer = spawn Function() {        // sends more than the channel holds: the receiver keeps up
+        repeat(int i in 0..6) { results.send(i * i); }
+        results.close();
+    };
+    repeat(auto r in results) { got.add(r); }
+    await producer;
+    print(got);
+}

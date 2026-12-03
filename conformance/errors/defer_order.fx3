@@ -1,0 +1,13 @@
+// defer runs when the block ends (normally, by return, fail or panic), the last one first.
+function[<int>|<int>] @fails(ValueError) work = Function(int n) {
+    defer { print("first defer", n); }
+    defer { print("second defer", n); }
+    if (n < 0) { fail ValueError("negative"); }
+    print("working", n);
+    return n;
+}
+
+function[<>|<>] @entry main = Function() {
+    print(work(1) ?? 0);
+    print(work(-1) ?? 0);
+}

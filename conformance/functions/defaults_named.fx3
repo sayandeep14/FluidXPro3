@@ -1,0 +1,16 @@
+function[<string, string, int>|<string>] greet = Function(string name, string greeting = "Hello", int times = 1) {
+    return (greeting + " " + name + "! ") * times;
+}
+
+function[<int>|<int>] fact = Function(int n) => if (n <= 1) 1 else n * fact(n - 1);
+
+function[<function[<int>|<int>], int>|<int>] twice = Function(function[<int>|<int>] f, int x) => f(f(x));
+
+function[<>|<>] @entry main = Function() {
+    print(greet("Sam"));
+    print(greet("Sam", "Hi"));
+    print(greet("Sam", times = 2));
+    print(greet(greeting = "Yo", name = "Ria"));
+    print(fact(10), fact(20));
+    print(twice(Function(int v) => v * 3, 2));
+}

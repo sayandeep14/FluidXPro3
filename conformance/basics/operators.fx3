@@ -1,0 +1,8 @@
+function[<>|<>] @entry main = Function() {
+    int x = 5;
+    print(1 < x < 10, 1 < x < 3, x == 5 and x != 6, not (x > 3) or x == 5);
+    print(6 & 3, 6 | 3, 6 ^ 3, 1 << 4, 256 >> 2, ~0);
+    print(3 in [1, 2, 3], "b" in {"a": 1, "b": 2}, 7 not in {1, 2}, "ell" in "hello");
+    print(true and false, true or false, false or not false);
+    print(2 + 3 * 4, (2 + 3) * 4, 2 ** 3 ** 2, -2 ** 2, 10 - 2 - 3);
+}

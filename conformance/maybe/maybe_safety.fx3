@@ -1,0 +1,13 @@
+class Person = Class() { string @public name; Person? @public boss; }
+
+function[<>|<>] @entry main = Function() {
+    Person top = Person("Ada", none);
+    Person mid = Person("Bob", top);
+    print(mid.boss?.name, top.boss?.name, top.boss?.name ?? "nobody");
+    int? n = "42".toInt();
+    int? bad = "x".toInt();
+    print(n, bad, (n ?? 0) + 1, bad ?? -1);
+    if (auto v = n) { print("got", v); }
+    if (bad != none) { print("never"); } else { print("bad is none"); }
+    print(n.isSome(), bad.isNone(), n.getOr(7), bad.getOr(7));
+}

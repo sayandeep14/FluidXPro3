@@ -1,0 +1,23 @@
+function[<int>|<int>] fragile = Function(int n) {
+    vector<int> v = [1];
+    return v[n];
+}
+
+function[<>|<>] @async @entry main = Function() {
+    channel<string> c;
+    select {
+        case (string m = c.receive()) { print("got", m); }
+        default { print("nothing ready"); }
+    }
+    c.close();
+    select {
+        case (string? m = c.receive()) { print("closed gives", m); }
+        case (after(1s)) { print("timeout"); }
+    }
+    try {
+        print(await spawn fragile(3));
+    } catch (TaskPanicked e) {
+        print("task panicked:", e.message);
+    }
+    print(await spawn fragile(0));
+}

@@ -852,6 +852,10 @@ def copy(x):
         return x.copy()
     if isinstance(x, set):
         return set(x)
+    if getattr(type(x), "_fx_value", False):      # a @value object: copied like a number (memory.fx3)
+        new = object.__new__(type(x))
+        new.__dict__.update({k: copy(v) for k, v in vars(x).items()})
+        return new
     return x
 
 

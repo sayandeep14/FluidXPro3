@@ -1,0 +1,32 @@
+// Collections are values: assignment and passing copy; class objects are shared (memory.fx3, targets.fx3 2e).
+class Box = Class() { int @public n; }
+
+function[<vector<int>>|<vector<int>>] addOne = Function(vector<int> v) {
+    vector<int> w = v;
+    w.add(1);
+    return w;
+}
+
+function[<Box>|<>] bump = Function(Box b) { b.n += 1; }
+
+function[<>|<>] @entry main = Function() {
+    vector<int> a = [1, 2];
+    vector<int> b = a;
+    b.add(3);
+    print(a, b);
+    vector<int> c = addOne(a);
+    print(a, c);
+    map<string, vector<int>> m = {"x": [1]};
+    vector<int> fromMap = m["x"];
+    fromMap.add(2);
+    print(m, fromMap);
+    vector<vector<int>> grid = [[0, 0], [0, 0]];
+    vector<vector<int>> copy = grid;
+    copy[0][0] = 9;
+    print(grid, copy);
+    Box x = Box(1);
+    Box y = x;
+    y.n = 5;
+    bump(x);
+    print(x.n, y.n);
+}

@@ -1,0 +1,5 @@
+function[<>|<>] @entry main = Function() {
+    int x = 3037000500;
+    print(x * 2);
+    print(x * x);
+}

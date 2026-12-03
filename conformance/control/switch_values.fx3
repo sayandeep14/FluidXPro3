@@ -1,0 +1,18 @@
+function[<int>|<string>] grade = Function(int score) {
+    return switch(@none; score) {
+        case(90..=100).act("A");
+        case(80..90).act("B");
+        case(0, 1, 2).act("almost nothing");
+        case("score is even").act("even");
+        default.act("odd");
+    };
+}
+
+function[<>|<>] @entry main = Function() {
+    repeat(auto s in [95, 85, 1, 42, 41]) { print(s, grade(s)); }
+    bool flag = true;
+    switch(@none; flag) {
+        case(true).act(print("yes"));
+        case(false).act(print("no"));
+    }
+}

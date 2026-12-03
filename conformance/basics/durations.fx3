@@ -1,0 +1,5 @@
+function[<>|<>] @entry main = Function() {
+    duration d = 90s;
+    print(d, 500ms, 2m + 30s, 1h, 36h, 1.5s);
+    print(d > 1m, d * 2, 10m / 4);
+}

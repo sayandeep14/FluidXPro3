@@ -1,0 +1,21 @@
+function[<string>|<int>] @fails(ParseError) parse = Function(string s) {
+    int? v = s.toInt();
+    if (v == none) { fail ParseError(f"not a number: {s}"); }
+    return v;                      // narrowed: past the check, v is an int
+}
+
+function[<string, string>|<int>] @fails(ParseError) addText = Function(string a, string b) {
+    return parse(a)? + parse(b)?;
+}
+
+function[<>|<>] @entry main = Function() {
+    print(addText("2", "3") ?? -1, addText("2", "x") ?? -1);
+    try {
+        print(addText("1", "?"));
+    } catch (ParseError e) {
+        print("caught:", e.message);
+    }
+    result<int> r = parse("9");
+    result<int> w = parse("w");
+    print(r.isOk(), r.value, w.isOk(), w.error.message);
+}

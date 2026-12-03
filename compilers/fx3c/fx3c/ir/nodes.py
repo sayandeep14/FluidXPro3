@@ -304,7 +304,8 @@ class Intrinsic(Expr):
       A function argument (map(currVal * 2)) is a Lambda.
     - Prelude functions by name: print, len, min, max, abs, round, floor, ceil, sum, sorted, range, panic,
       ensure, assert, unreachable, exit, sleep, input, string / str.
-    - Made by the lowering: zero (an empty value of the type), seq.filled (size, value), range.toList (range),
+    - Made by the lowering: zero (an empty value of the type), seq.filled (size, value; or each: a new value
+      per element, e.g. the rows of a grid), range.toList (range),
       rangeCheck (low, high, name), set.unordered (value), channel.make (capacity), isType (type),
       enum.all / enum.from (enum, value) / enum.name / enum.index / enum.value,
       task.all / task.any (tasks in extra) / task.cancel / task.isDone,

@@ -1,0 +1,6 @@
+// Reading a key that isn't there is a panic (not a silent default).
+function[<>|<>] @entry main = Function() {
+    map<string, int> ages = {"Sam": 25};
+    print(ages["Sam"]);
+    print(ages["Nobody"]);
+}

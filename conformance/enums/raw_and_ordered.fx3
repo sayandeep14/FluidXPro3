@@ -1,0 +1,13 @@
+enum<int> Status = Enum { Ok = 200, Created, NotFound = 404 }
+enum @ordered Level = Enum { Low, Mid, High }
+enum<string> Planet = Enum { Earth = "earth", Mars = "mars" }
+
+function[<>|<>] @entry main = Function() {
+    print(Status.Ok.value(), Status.Created.value(), Status.from(404), Status.from(500));
+    print(Level.High > Level.Mid, Level.Low < Level.Low, Level.Mid.index(), Level.all());
+    print(Planet.from("mars"), Planet.from("Mars"), Planet.Earth.value(), Planet.Earth.name());
+    map<Level, string> labels = {Level.Low: "calm", Level.High: "alarm"};
+    print(labels[Level.High], labels.has(Level.Mid));
+    set<Status> seen = {Status.Ok, Status.Ok, Status.NotFound};
+    print(seen.size());
+}

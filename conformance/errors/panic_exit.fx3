@@ -1,0 +1,11 @@
+// A panic stops the program with exit code 101 and says where (targets.fx3 2g).
+function[<int>|<int>] check = Function(int n) {
+    ensure(n > 0, "n must be positive");
+    return n;
+}
+
+function[<>|<>] @entry main = Function() {
+    print(check(1));
+    print(check(0));
+    print("never");
+}

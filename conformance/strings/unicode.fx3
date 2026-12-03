@@ -1,0 +1,11 @@
+// Indexing and size() count characters (code points), not bytes (strings.fx3, targets.fx3 2c).
+function[<>|<>] @entry main = Function() {
+    string s = "héllo wörld";
+    print(s.size(), s[1], s[7], s.upper());
+    string e = "a😀b";
+    print(e.size(), e[1], e[2]);
+    print("é" < "z", "Z" < "a", "b" > "abc");
+    vector<string> words = ["pear", "Apple", "éclair", "banana"];
+    words.sort();
+    print(words);
+}

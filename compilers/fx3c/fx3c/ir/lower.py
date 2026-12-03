@@ -10,6 +10,7 @@ from typing import Optional
 
 from .. import fxtypes as T
 from .. import nodes as A
+from ..aliases import canonical_annotation
 from ..fxtypes import Ty
 from . import nodes as I
 
@@ -84,9 +85,18 @@ class Lowerer:
         if isinstance(e, A.RangeExpr) and e.ty is not None and T.is_seq(e.ty):
             return I.Intrinsic(e.ty, "range.toList", None, {"range": self.range_value(e)})
         v = self.expr(e)
-        if self.is_place(e) and e.ty is not None and T.is_collection(e.ty) and e.ty.kind != "tuple":
+        if self.is_place(e) and self.is_value_ty(e.ty):
             return I.Copy(v.ty, v)
         return v
+
+    def is_value_ty(self, ty: Optional[Ty]) -> bool:
+        """Collections and @value classes: stored from a place, they are copied."""
+        if ty is None:
+            return False
+        if T.is_collection(ty) and ty.kind != "tuple":
+            return True
+        ci = self.ck.classes.get(ty.name) if ty.kind == "class" else None
+        return ci is not None and "value" in ci.annots
 
     def ty(self, e: A.Expr) -> Ty:
         return e.ty if getattr(e, "ty", None) is not None else T.UNKNOWN
@@ -240,10 +250,7 @@ class Lowerer:
                 if not isinstance(v, I.SetMake):
                     v = I.Intrinsic(ty, "set.unordered", None, {"value": v})
         elif "size" in annots:
-            args = {"size": self.expr(annots["size"].args[0])}
-            if "init" in annots:
-                args["value"] = self.store(annots["init"].args[0])  # type: ignore[assignment]
-            v = I.Intrinsic(ty, "seq.filled", None, args)
+            v = self.sized(annots, s.type.args[0] if s.type is not None and s.type.args else None, ty)
         elif ty.kind == "channel":
             cap = annots.get("capacity")
             v = I.Intrinsic(ty, "channel.make", None,
@@ -259,6 +266,17 @@ class Lowerer:
             v = I.Intrinsic(ty, "rangeCheck", v, {"low": self.expr(rng.args[0]), "high": self.expr(rng.args[1]),
                                                   "name": I.Lit(T.STRING, item.name)})
         return v
+
+    def sized(self, annots: dict, elem_te, ty: Ty) -> I.Expr:
+        """seq.filled(size, value); a sized element type (a grid) gives each element its own filled list."""
+        args: dict[str, I.Expr] = {"size": self.expr(annots["size"].args[0])}
+        if "init" in annots:
+            args["value"] = self.store(annots["init"].args[0])  # type: ignore[assignment]
+        else:
+            inner = {canonical_annotation(a.name): a for a in (elem_te.annots if elem_te is not None else [])}
+            if "size" in inner and inner["size"].args and elem_te is not None:
+                args["each"] = self.sized(inner, elem_te.args[0] if elem_te.args else None, T.elem(ty))
+        return I.Intrinsic(ty, "seq.filled", None, args)
 
     def st_VarDecl(self, s: A.VarDecl) -> list[I.Stmt]:
         out: list[I.Stmt] = []

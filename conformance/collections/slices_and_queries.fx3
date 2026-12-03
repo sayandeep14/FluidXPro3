@@ -1,0 +1,18 @@
+function[<>|<>] @entry main = Function() {
+    vector<int> v = [5, 3, 8, 1, 9, 2];
+    print(v[1..3], v[..2], v[4..], v[1..=3]);
+    print(v.first(), v.last(), v.size(), v.isEmpty());
+    print(v.filter(currVal > 4), v.map(currVal * 10), v.sum(), v.min(), v.max());
+    print(v.contains(8), v.indexOf(8), v.indexOf(7));
+    vector<int> s = v;
+    s.sort();
+    print(s, v);
+    vector<int> r = v;
+    r.reverse();                       // actions change the list and return nothing
+    vector<int> u = [1, 2, 2, 3, 1];
+    u.unique();
+    print(v.sorted(), r, v.take(2), v.skip(4));
+    print(u, [3, 1, 2].sorted(desc = true));
+    vector<int> e = [];
+    print(e.first(), e.isEmpty());
+}
