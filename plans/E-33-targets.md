@@ -289,7 +289,7 @@ function[<bytes>|<string>] @extern hashBlake3 = Native(rust = "blake3::hash", go
     - `@derive(json)` gives `fromJson` / `toJson`
     - `@transactional` (nested calls join the outer transaction)
     - Server: 400 for `ValidationError` / `FormatError`; 500 without details
-    - Not yet: injecting handler parameters (needs the web-block lowering)
+    - Service parameters (2026-12-04): a function passed as a value (a web handler, a Schedule job) may take extra parameters of `@service` types, and the program hands them over on each call. In the IR this is an explicit wrapper function.
   - [x] closure capture rules (2026-11-04):
     - a function value reads variables when it runs, and its writes are seen outside
     - each step of `repeat(x in ...)` has its own loop variable (Python binds it when the function value is made)
@@ -299,7 +299,7 @@ function[<bytes>|<string>] @extern hashBlake3 = Native(rust = "blake3::hash", go
     - Python: native text as written (imports go to the top); files copied into the output; examples run when there's a python body
     - `fx3c check --native` lists every use; FX0783, FX0784, FX1004, FX1006
     - fluidc sends back blocks that use them without being asked
-    - Not yet: listing them in `fluid review`
+    - `fluid review` lists them under their block (2026-12-04)
   - Each feature comes with fluidc reference examples so the model uses it.
 - [x] **Phase 3: IR (L).** Done 2026-11-14: `fx3c/ir/` (nodes, lower, printer, validate) and `fx3c ir file.fx3`.
   - Every expression is typed, and every name resolves to a local (unique per function), a global, a function or a class.

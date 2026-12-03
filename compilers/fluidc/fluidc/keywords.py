@@ -15,6 +15,7 @@ BLOCK_KEYWORDS: dict[str, list[str]] = {
     "settings": ["constants", "defaults"],
     "words": ["glossary", "terms", "definitions"],
     "thing": ["data", "type", "model", "record", "entity"],
+    "service": ["component"],
     "to": ["function", "fn", "def", "how to"],
     "check": ["decide", "decision", "table", "classify"],
     "flow": ["steps", "process", "workflow", "pipeline"],
@@ -38,7 +39,7 @@ SUB_KEYWORDS: dict[str, list[str]] = {
 }
 
 # Keywords whose block is a "named" definition: the text after the keyword is a name.
-NAMED = {"to", "check", "flow", "ai", "thing", "test", "page", "command", "app", "when", "every", "on"}
+NAMED = {"to", "check", "flow", "ai", "thing", "service", "test", "page", "command", "app", "when", "every", "on"}
 
 
 def _spellings(table: dict[str, list[str]]) -> list[tuple[list[str], str]]:

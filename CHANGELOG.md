@@ -7,6 +7,13 @@ All notable changes are listed here. Versions follow [VERSIONING.md](VERSIONING.
 Milestones M1, "Safe & shippable", and M2, "Real projects" (see [ROADMAP.md](ROADMAP.md)).
 
 ### Added
+- **Phases 0–3 gaps closed:**
+  - **`TaskPanicked`:** awaiting a task that panicked raises it, and only `catch (TaskPanicked e)` catches it.
+  - **`service` blocks in `.fluid` files:** fluidc now accepts them.
+  - **Service parameters:** handlers and other functions passed as values can take `@service` parameters, which the program fills in.
+  - **`fluid review`:** lists target-specific code under its block.
+  - **IR:** lowers loop conditions and `case`s that need statements first.
+  - **Prompt:** the model is no longer told that enums and `async` are missing.
 - **The IR (E-33, Phase 3):**
   - `fx3c ir file.fx3` prints the typed, desugared form every future backend reads. Copies, failure handling, maybe unwrapping and closure captures are explicit, and built-ins come from a fixed catalogue.
   - A validator checks its invariants.

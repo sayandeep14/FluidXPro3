@@ -355,6 +355,8 @@ class @service Inventory = Class() {          // one per program, made before ma
     function[<string>|<int>] @fails(DbError) stockOf = Function(string item) { ... }
 }
 Inventory inv = service(Inventory);            // never Inventory(...)
+function[<Request, Inventory>|<Response>] stock = Function(Request req, Inventory inv) { ... }
+s.get("/stock", stock);                        // handler parameters after Request that are services are handed over
 
 class @derive(json) NewOrder = Class() {
     string @length(1, 80) @public item;        // also @range(a, b), @min, @max, @notEmpty, @pattern("..."), @email

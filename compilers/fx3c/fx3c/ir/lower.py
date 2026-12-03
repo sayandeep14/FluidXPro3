@@ -610,8 +610,21 @@ class Lowerer:
             return I.TypeRef(self.ty(e), sym.cls.name if sym.cls is not None else e.id)
         if sym.kind == "func":
             fi = sym.func
-            return I.FuncRef(self.ty(e), getattr(sym, "import_from", None) or self.module, e.id,
-                             fi.owner or "" if fi is not None else "")
+            ref = I.FuncRef(self.ty(e), getattr(sym, "import_from", None) or self.module, e.id,
+                            fi.owner or "" if fi is not None else "")
+            inject = getattr(e, "inject", None)
+            if inject and fi is not None and self.ty(e).kind == "func":
+                # a function that gets @service parameters: a function of the expected parameters that
+                # calls it with the services added
+                want = self.ty(e).args[0].args
+                params = [self._new_local(f"_a{k}", t, mode="param") for k, t in enumerate(want)]
+                args: list[Optional[I.Expr]] = [I.Var(p.ty, p) for p in params]
+                args += [I.ServiceGet(T.class_ty(c), c) for c in inject]
+                call = I.Call(self.ty(e).args[1], e.id, args, module=ref.module, fails=list(fi.fails))
+                ret = self.ty(e).args[1]
+                body = I.Block([I.Return(call) if ret != T.VOID else I.ExprStmt(call)])
+                return I.Lambda(self.ty(e), params, body, [])
+            return ref
         if sym.kind == "stdconst":
             return I.StaticField(self.ty(e), sym.std_owner, sym.std_name)
         raw = self.name_ref(e, sym.ty)

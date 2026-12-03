@@ -1417,7 +1417,12 @@ class PyEmitter:
         if sym.kind == "stdconst":
             return f"{sym.std_owner}.{mangle(sym.std_name)}", P_POSTFIX
         if sym.kind == "func":
-            return (self.fn_ref(sym.func) if sym.func is not None else mangle(e.id)), P_ATOM
+            ref = self.fn_ref(sym.func) if sym.func is not None else mangle(e.id)
+            inject = getattr(e, "inject", None)
+            if inject:                              # services handed to the function when it's called
+                given = ", ".join(f"_rt.get_service({c})" for c in inject)
+                return f"(lambda *_a: {ref}(*_a, {given}))", P_ATOM
+            return ref, P_ATOM
         alias = self.foreign(getattr(sym, "import_from", None))
         if alias:
             return f"{alias}.{mangle(sym.import_name)}", P_POSTFIX

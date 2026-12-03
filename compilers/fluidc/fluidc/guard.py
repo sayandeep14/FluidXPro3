@@ -94,6 +94,19 @@ TARGET_WORDS_RE = re.compile(r"\b(native|extern|python|java|kotlin|rust|golang|c
                              r"\bin go\b|\bfor go\b")
 
 
+EXTERN_RE = re.compile(r"@extern\b[^=]*?\b(\w+)\s*=\s*Native\s*\(")
+NATIVE_ANNOT_RE = re.compile(r'@native\s*\(((?:"(?:\\.|[^"\\])*"|[^)"])*)\)')   # (quoted text may hold ")")
+
+
+def native_uses(code: str) -> list[str]:
+    """The target-specific code in a block (targets.fx3 section 6), for `fluid review`."""
+    out = [f"@extern {m.group(1)}" for m in EXTERN_RE.finditer(code)]
+    for m in NATIVE_ANNOT_RE.finditer(code):
+        targets = re.findall(r'(\w+)\s*=\s*"', m.group(1))
+        out.append(f"@native({', '.join(targets)})")
+    return out
+
+
 def _words(text: str) -> set[str]:
     return set(re.findall(r"[a-z][a-z-]*", text.lower()))
 

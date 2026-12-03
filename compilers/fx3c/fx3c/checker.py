@@ -3388,11 +3388,20 @@ class Checker:
             if fi is None:
                 return
             self.ensure_signature(fi, v.span)
-            ok = len(fi.params) == len(want_params.args) and \
-                all(T.assignable(w, pi.ty) for w, pi in zip(want_params.args, fi.params)) and \
+            n = len(want_params.args)
+            # parameters after the expected ones whose type is a @service are handed over by the program
+            # (classes.fx3 7b): a handler `Function(Request req, Orders orders)` gets the one Orders
+            extra = fi.params[n:]
+            services = [x.ty.name for x in extra if x.ty.kind == "class" and not x.has_default and
+                        "service" in self.classes.get(x.ty.name, ClassInfo("")).annots]
+            ok = len(fi.params) >= n and len(services) == len(extra) and \
+                all(T.assignable(w, pi.ty) for w, pi in zip(want_params.args, fi.params[:n])) and \
                 T.assignable(fi.return_ty, want_ret)
             if not ok:
-                self.err("FX0479", f"`{fi.name}` must be a {want} to be used here", v.span)
+                self.err("FX0479", f"`{fi.name}` must be a {want} to be used here", v.span,
+                         fix="extra parameters can only be @service classes, which the program hands over")
+            elif services:
+                v.inject = services  # type: ignore[attr-defined]
             v.ty = p.ty
             return
         if t.kind == "func":

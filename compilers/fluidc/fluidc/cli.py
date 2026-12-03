@@ -21,6 +21,7 @@ from . import __version__
 from .assemble import code_hash, parse_existing
 from .builder import BuildOptions, build, lock_path_for, setup
 from .errors import FluidError, Message, Report
+from .guard import native_uses
 from .llm import ScriptedGenerator
 from .lock import Lock
 from .reader import Document, read
@@ -184,6 +185,8 @@ def cmd_review(args) -> int:
             print(f"    answered: {q} -> {a}")
         for g in e.guarantees:
             print(f"    {g['status']:12} {g['line']}" + (f"  ({g['how']})" if g.get("how") else ""))
+        for use in native_uses(e.fx3):
+            print(f"    target-specific: {use}  (not checked by fx3c: review it like @unsafe)")
     if lock.custom_keys:
         print("\ncustom keys and instructions:")
         for k, info in lock.custom_keys.items():
