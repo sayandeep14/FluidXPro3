@@ -63,8 +63,13 @@ def _check_func(m: I.Module, f: I.Func) -> list[str]:
 def _check_body(m: I.Module, where: str, stmts, params: set[int]) -> list[str]:
     out: list[str] = []
     known = params | _declared(stmts)
+    let_count: dict[int, int] = {}
     for root in stmts:
         for n in walk(root):
+            if isinstance(n, I.Let):
+                let_count[id(n.local)] = let_count.get(id(n.local), 0) + 1
+                if let_count[id(n.local)] == 2:
+                    out.append(f"{m.file}: {where}: `{n.local.name}` is declared twice")
             if isinstance(n, (A.Node, A.Expr)):
                 out.append(f"{m.file}: {where}: a syntax-tree node was left in the IR ({type(n).__name__})")
             if isinstance(n, I.Expr):

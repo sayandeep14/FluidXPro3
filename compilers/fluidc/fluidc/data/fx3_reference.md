@@ -341,6 +341,7 @@ select {
 ```
 - A task may READ the variables around it but never change one unless it is `atomic<...>`, `locked<...>` or a channel (data race, FX0764); don't give a task `@ref` access to a local.
 - A group whose tasks can fail needs `@fails(...)` on the function or a `try` around it.
+- A task that panics: awaiting it (or ending its group) raises `TaskPanicked`, caught only with `catch (TaskPanicked e)` (not by `catch (Error e)`); uncaught it stops the program like any panic.
 - `atomic<T>` holds a whole number or a bool; for anything else use `locked<T>`.
 
 ## Services, validation, JSON, transactions

@@ -377,10 +377,20 @@ class Lowerer:
         saved = self.pre
         self.pre = []
         c = self.expr(s.cond)
-        if self.pre:
-            self.problem("a loop condition that needs statements (e.g. switch as a value) isn't lowered yet", s)
+        cond_pre = self.pre
         self.pre = saved
-        return [I.While(c, self.block(s.body), s.at_least_once)]
+        body = self.block(s.body)
+        if not cond_pre:
+            return [I.While(c, body, s.at_least_once)]
+        # the condition needs statements first (e.g. a switch used as a value): they run before each check,
+        # and `continue` (a jump to the top) runs them again
+        check = cond_pre + [I.If(I.Unary(T.BOOL, "not", c), I.Block([I.Break()]))]
+        if not s.at_least_once:
+            return [I.Loop(I.Block(check + body.stmts))]
+        first = self.temp("first", T.BOOL)
+        return [I.Let(first, I.Lit(T.BOOL, True)),
+                I.Loop(I.Block([I.If(I.Unary(T.BOOL, "not", I.Var(T.BOOL, first)), I.Block(check)),
+                                I.Assign(I.Var(T.BOOL, first), I.Lit(T.BOOL, False))] + body.stmts))]
 
     def st_RepeatForever(self, s: A.RepeatForever) -> list[I.Stmt]:
         return [I.Loop(self.block(s.body))]
@@ -404,8 +414,14 @@ class Lowerer:
         init = self.stmt(s.init) if s.init is not None else []
         init = self.flush() + init
         c = self.expr(s.cond) if s.cond is not None else None
+        cond_pre = self.flush()
         step = self.stmt(s.step) if s.step is not None else []
-        return [I.CFor(init, c, step, self.block(s.body))]
+        step = self.flush() + step
+        body = self.block(s.body)
+        if cond_pre and c is not None:       # checked at the top of the body: `continue` still runs the step first
+            body = I.Block(cond_pre + [I.If(I.Unary(T.BOOL, "not", c), I.Block([I.Break()]))] + body.stmts)
+            c = None
+        return [I.CFor(init, c, step, body)]
 
     def st_Stop(self, s: A.Stop) -> list[I.Stmt]:
         return [I.Break(s.label or "")]
@@ -442,6 +458,7 @@ class Lowerer:
         out.append(I.Let(subj, value))
         self.subst[id(sw.subject)] = I.Var(value.ty, subj)
         arms = []
+        arm_pre: list[list[I.Stmt]] = []
         for c in sw.cases:
             saved = self.pre
             self.pre = []
@@ -452,8 +469,7 @@ class Lowerer:
                 for p in parts[1:]:
                     pattern = I.Logical(T.BOOL, "or", pattern, p)
             guard = self.expr(c.guard) if c.guard is not None else None
-            if self.pre:
-                self.problem("a case pattern that needs statements isn't lowered yet", c)
+            arm_pre.append(self.pre)
             self.pre = saved
             if result is not None:
                 body_stmts = c.body
@@ -470,6 +486,21 @@ class Lowerer:
                 body = self.block(c.body)
             arms.append(I.Arm(pattern, guard, body))
         self.subst.pop(id(sw.subject), None)
+        if any(arm_pre):
+            # a case needs statements before its test: an if-chain, so they run only when the cases above it
+            # didn't match
+            chain: Optional[I.Block] = None
+            for arm, pre in reversed(list(zip(arms, arm_pre))):
+                if arm.pattern is None and arm.guard is None:       # default: the last `else`
+                    chain = I.Block(pre + arm.body.stmts)
+                    continue
+                test = arm.pattern if arm.pattern is not None else I.Lit(T.BOOL, True)
+                if arm.guard is not None:
+                    test = I.Logical(T.BOOL, "and", test, arm.guard)
+                chain = I.Block(pre + [I.If(test, arm.body, chain)])
+            assert chain is not None
+            out += chain.stmts
+            return out
         out.append(I.Match(subj, I.Var(value.ty, subj), arms))
         return out
 
@@ -716,8 +747,8 @@ class Lowerer:
 
     def ex_SwitchExpr(self, e: A.SwitchExpr) -> I.Expr:
         res = self.temp("v", self.ty(e))
-        self.pre.append(I.Let(res, None))
-        self.pre += self.match(e.switch, res)
+        stmts = self.match(e.switch, res)        # (match() takes the statements already waiting, in order)
+        self.pre += [I.Let(res, None)] + stmts
         return I.Var(res.ty, res)
 
     def ex_VariantTest(self, e: A.VariantTest) -> I.Expr:

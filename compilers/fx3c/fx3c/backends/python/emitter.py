@@ -29,7 +29,7 @@ _PY_RESERVED = set(keyword.kwlist) | set(keyword.softkwlist) | {
     "format", "repr", "hash", "chr", "ord",
 }
 
-_ERROR_CLASSES = {"Error", "ValueError", "ValidationError", "ParseError", "IOError", "FileNotFound", "PermissionDenied",
+_ERROR_CLASSES = {"Error", "ValueError", "ValidationError", "TaskPanicked", "ParseError", "IOError", "FileNotFound", "PermissionDenied",
                   "NetworkError", "TimeoutError", "ConnectionError", "FormatError", "DbError", "AiError"}
 
 

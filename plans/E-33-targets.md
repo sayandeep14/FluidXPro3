@@ -281,7 +281,8 @@ function[<bytes>|<string>] @extern hashBlake3 = Native(rust = "blake3::hash", go
     - `group` (with `@limit`; a failure cancels the rest), and `select` (receive, send, `after`, `default`)
     - Checks: failures are handled at `await`; `locked` is used only inside `with`; tasks may not write captured or `@ref` locals (FX0760–FX0770)
     - Python uses one thread per task, and tasks get copies of collections
-    - Not yet: catching `TaskPanicked`, `@timeout`, `@concurrent` maps, deadlock and dropped-task warnings
+    - `TaskPanicked` (2026-12-04): awaiting a task that panicked raises it; only `catch (TaskPanicked e)` catches it
+    - Not yet: `@timeout`, `@concurrent` maps, deadlock and dropped-task warnings
   - [x] services, field constraints, JSON, transactions (2026-11-04):
     - `@service` classes: fields handed over from other services or `@provides` functions; created in order before `main`; cycles are FX0772; `service(T)`; a service's plain fields can't change (FX0773)
     - field constraints (`@range` / `@min` / `@max` / `@length` / `@notEmpty` / `@pattern` / `@email`): a panic in the constructor, a `ValidationError` from `fromJson`
@@ -306,7 +307,7 @@ function[<bytes>|<string>] @extern hashBlake3 = Native(rust = "blake3::hash", go
   - Method-bank calls and built-ins are `Intrinsic`s from a fixed catalogue (documented in `ir/nodes.py`).
   - `switch` is `Match`. The task variables of a `group` are declared before it, and a retyped loose variable becomes a new variable, for block-scoped, statically typed targets.
   - Every `tests/programs` file and all four playground apps (model-written, one of them multi-file) lower to IR that passes the validator.
-  - Not yet: a loop condition or case pattern that needs statements first (e.g. a `switch` used as a value there) is reported rather than lowered.
+  - A loop condition or case pattern that needs statements first is lowered too: as a `loop` that checks at the top (so `continue` re-checks), with a first-pass flag for do-while, or as an if-chain for `case` (2026-12-04).
   - Lowering for everything fx3c checks, plus an IR printer (`fx3 show --ir`) and tests.
   - The Python backend stays on the AST for now. Moving it to the IR later is a separate, measured step.
 - [ ] **Phase 4: conformance suite, E-17 (M).**

@@ -142,3 +142,30 @@ def test_fx3c_ir_command(tmp_path, capsys):
     prog.write_text('function[<>|<>] @entry main = Function() { print("hi"); }\n', encoding="utf-8")
     assert fx3c_main(["ir", str(prog)]) == 0
     assert "#print('hi')" in capsys.readouterr().out
+
+
+def test_conditions_that_need_statements_first():
+    out = main("""int n = 0;
+repeat(switch(@none; n) { case(0, 1).act(true); default.act(false); }) { n += 1; if (n == 1) { skip; } }
+int k = 0;
+repeat @atleastonce (switch(@none; k) { case(0).act(true); default.act(false); }) { k += 1; }
+for (int i = 0; switch(@none; i) { case(3).act(false); default.act(true); }; i++) { print(i); }
+switch(@none; n) {
+    case(1).act(print("one"));
+    case(2 where switch(@none; k) { case(1).act(true); default.act(false); }).act(print("two"));
+    default.act(print("other"));
+}""")
+    lines = [line.strip() for line in out.splitlines()]
+    # while: a loop that evaluates the condition at the top (so `continue` re-checks it)
+    assert lines.count("loop") == 2 and lines.count("break") == 3
+    assert "let _first" in out                     # do-while: the first pass doesn't check
+    assert "cfor" in out and "cond true" in out    # C-style: the check moved into the body
+    assert "if and(eq(_s" in out                   # the case needing statements became an if-chain
+    assert all(lines.count(x) == 1 for x in lines if x.startswith("let _v"))
+
+
+def test_the_validator_finds_a_variable_declared_twice():
+    loc = I.Local("x", INT)
+    bad = I.Module("", "t.fx3", funcs=[I.Func("f", [], INT, [], I.Block([I.Let(loc, None), I.Let(loc, None),
+                                                                        I.Return(I.Var(INT, loc))]))])
+    assert any("`x` is declared twice" in p for p in ir.check([bad]))

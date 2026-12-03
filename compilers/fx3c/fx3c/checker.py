@@ -148,6 +148,13 @@ class Checker:
     # Set-up
     # ==================================================================
     def _install_builtins(self) -> None:
+        # TaskPanicked: catchable by name only, never by `catch (Error e)`, and nothing has to handle it
+        ci = ClassInfo("TaskPanicked", None, is_error=True, builtin=True)
+        ci.fields["message"] = FieldInfo("message", T.STRING, private=False, owner="TaskPanicked", has_default=True)
+        self.classes["TaskPanicked"] = ci
+        T.CLASS_PARENTS["TaskPanicked"] = None
+        self.module.syms["TaskPanicked"] = Symbol("TaskPanicked", "class", T.class_ty("TaskPanicked"),
+                                                  Span("<builtin>", 0, 0), cls=ci, module_level=True, used=True)
         for name, parent in BUILTIN_ERRORS.items():
             ci = ClassInfo(name, parent, is_error=True, builtin=True)
             ci.fields["message"] = FieldInfo("message", T.STRING, private=False, owner=name, has_default=True)
@@ -2322,7 +2329,7 @@ class Checker:
         seen: list[str] = []
         for c in s.catches:
             self.unassigned = set(before)
-            if seen_catch_all:
+            if seen_catch_all and c.type_name != "TaskPanicked":      # (Error doesn't catch a task's panic)
                 self.err("FX0615", "this catch can never run: an earlier catch already catches every error",
                          c.span)
             if c.type_name is None or c.type_name == "Error":
@@ -3397,6 +3404,9 @@ class Checker:
                      fix="pass the name of a function, without ( )")
 
     def _ctor_call(self, e: A.Call, ci: ClassInfo, by_name: Optional[FuncInfo], expected: Optional[Ty] = None) -> Ty:
+        if ci.name == "TaskPanicked":
+            self.err("FX0785", "TaskPanicked is made by the runtime when a task panics; it can only be caught", e.span)
+            return T.class_ty(ci.name)
         if "service" in ci.annots:
             self.err("FX0782", f"{ci.name} is a @service: the program makes the one {ci.name}; get it with "
                      f"service({ci.name})", e.span)

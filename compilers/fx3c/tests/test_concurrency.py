@@ -116,3 +116,39 @@ def test_select_on_a_closed_channel():
     proc = run_fx3(src)
     assert proc.returncode == 0, proc.stderr
     assert proc.stdout == "closed gives none\nonly the timer\n"
+
+
+TASK_PANIC = """function[<int>|<int>] boom = Function(int n) {
+    vector<int> v = [1];
+    return v[n];
+}
+function[<>|<>] @async @entry main = Function() {
+    task<int> t = spawn boom(5);
+    try {
+        print(await t);
+    } catch (Error e) {
+        print("not here");
+    } catch (TaskPanicked e) {
+        print("caught:", e.message);
+    }
+    try {
+        group { spawn boom(9); }
+    } catch (TaskPanicked e) {
+        print("group:", e.message);
+    }
+    print(await spawn boom(0));
+    task<int> t2 = spawn boom(7);
+    print(await t2);
+}
+"""
+
+
+def test_a_task_panic_is_caught_only_as_task_panicked():
+    proc = run_fx3(TASK_PANIC)
+    assert proc.stdout == "caught: index out of range\ngroup: index out of range\n1\n"
+    # not caught: it stays a panic (exit 101), pointing at the await
+    assert proc.returncode == 101 and "panic: a task panicked: index out of range" in proc.stderr
+
+
+def test_task_panicked_is_made_only_by_the_runtime():
+    assert "FX0785" in error_codes(main('TaskPanicked p = TaskPanicked("x");'))
