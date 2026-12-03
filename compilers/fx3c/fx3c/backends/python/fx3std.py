@@ -30,6 +30,8 @@ from urllib import error as _urlerror
 from urllib import parse as _urlparse
 from urllib import request as _urlrequest
 
+from typing import Any
+
 import fx3rt as _rt
 
 
@@ -1367,9 +1369,9 @@ class Ai:
     def _call(model, system, prompt, output_config=None):
         client = Ai._get_client()
         import anthropic
-        kwargs = dict(model=model or "claude-opus-5-5", max_tokens=16000,
-                      messages=[{"role": "user", "content": prompt}],
-                      betas=[_FALLBACK_BETA], fallbacks="default")
+        kwargs: dict[str, Any] = dict(model=model or "claude-opus-5-5", max_tokens=16000,
+                                      messages=[{"role": "user", "content": prompt}],
+                                      betas=[_FALLBACK_BETA], fallbacks="default")
         if system:
             kwargs["system"] = system
         if output_config:
