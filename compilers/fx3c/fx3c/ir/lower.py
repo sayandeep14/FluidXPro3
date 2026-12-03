@@ -97,7 +97,7 @@ class Lowerer:
         m.std = sorted(self.ck.std_modules)
         for s in prog.stmts:
             if isinstance(s, A.ImportStmt) and getattr(s, "target", None) is not None:
-                m.imports.append((str(getattr(s, "target")), [n for n, _ in s.names]))
+                m.imports.append((str(s.target), [n for n, _ in s.names]))  # type: ignore[attr-defined]
         for s in prog.stmts:
             if isinstance(s, A.EnumDecl):
                 m.enums.append(self.lower_enum(s))
