@@ -1,0 +1,5 @@
+200 201 Status.NotFound none
+true false 1 [Level.Low, Level.Mid, Level.High]
+Planet.Mars Planet.Mars earth Earth
+alarm false
+2

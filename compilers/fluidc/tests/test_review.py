@@ -120,3 +120,16 @@ def test_fluid_check_can_require_reviews(tmp_path, capfd):
     review_interactively(f, lock, es, ask=lambda q, o, d: "accept")
     assert fluid_main(["check", str(f), "--require-reviewed"]) == 0
     assert fluid_main(["diff", str(f)]) == 0
+
+
+def test_review_shows_target_specific_code(tmp_path, capfd):
+    f = built(tmp_path)
+    lock, es = entries(f)
+    e = es[AVG]
+    e.fx3 = ('function[<vector<int>>|<float>] @native(java = "@Cacheable(\\"avg\\")", rust = "#[inline]") '
+             'average_of = Function(vector<int> xs) => 1.0;\n'
+             'function[<int>|<int>] @extern twice = Native(int x) { python = "x * 2"; go = "x * 2"; }')
+    lock.save(f.parent / "fluid.lock")
+    assert fluidc_main(["review", str(f)]) == 0
+    out = capfd.readouterr().out
+    assert "target-specific: @extern twice" in out and "target-specific: @native(java, rust)" in out

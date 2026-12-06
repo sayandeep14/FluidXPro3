@@ -148,6 +148,13 @@ class Checker:
     # Set-up
     # ==================================================================
     def _install_builtins(self) -> None:
+        # TaskPanicked: catchable by name only, never by `catch (Error e)`, and nothing has to handle it
+        ci = ClassInfo("TaskPanicked", None, is_error=True, builtin=True)
+        ci.fields["message"] = FieldInfo("message", T.STRING, private=False, owner="TaskPanicked", has_default=True)
+        self.classes["TaskPanicked"] = ci
+        T.CLASS_PARENTS["TaskPanicked"] = None
+        self.module.syms["TaskPanicked"] = Symbol("TaskPanicked", "class", T.class_ty("TaskPanicked"),
+                                                  Span("<builtin>", 0, 0), cls=ci, module_level=True, used=True)
         for name, parent in BUILTIN_ERRORS.items():
             ci = ClassInfo(name, parent, is_error=True, builtin=True)
             ci.fields["message"] = FieldInfo("message", T.STRING, private=False, owner=name, has_default=True)
@@ -1670,6 +1677,8 @@ class Checker:
                 if "init" in annots:
                     for a in annots["init"].args:
                         self.require_assignable(self.expr(a, T.elem(ty)), T.elem(ty), a.span, "@init")
+                elif s.type is not None and s.type.args:
+                    self._check_inner_size(s.type.args[0], T.elem(ty))
             elif "init" in annots:
                 self.err("FX0503", "@init needs @size (the number of elements to fill)", annots["init"].span)
             if "default" in annots:
@@ -1689,6 +1698,7 @@ class Checker:
                         self._check_range_literal(item.init, a, item.name)
             sym = Symbol(item.name, "var", ty, item.span, const="const" in annots,
                          typesafe="typesafe" in annots, annots=dict(annots))
+            sym.decl_ty = ty  # type: ignore[attr-defined]   # sym.ty changes if a loose variable is retyped
             item.sym = self.declare(item.name, sym, item.span)
             if item.init is not None and isinstance(item.init, (A.FString, A.Binary, A.Name)) and \
                     not self._sql_constant(item.init):
@@ -1696,6 +1706,24 @@ class Checker:
             if item.init is None and not self._default_assigned(ty, annots):
                 self.unassigned.add(item.sym)
         return s
+
+    def _check_inner_size(self, te: A.TypeExpr, ty: Ty) -> None:
+        """vector<vector<int> @size(3) @init(0)> @size(3): the element type's own @size / @init (a grid)."""
+        inner = {canonical_annotation(a.name): a for a in te.annots}
+        if "size" not in inner:
+            if "init" in inner:
+                self.err("FX0503", "@init needs @size (the number of elements to fill)", inner["init"].span)
+            return
+        if not T.is_seq(ty):
+            self.err("FX0503", "@size only works on list, vector and array", inner["size"].span)
+            return
+        for a in inner["size"].args:
+            self.require_assignable(self.expr(a, T.INT), T.INT, a.span, "@size")
+        if "init" in inner:
+            for a in inner["init"].args:
+                self.require_assignable(self.expr(a, T.elem(ty)), T.elem(ty), a.span, "@init")
+        elif te.args:
+            self._check_inner_size(te.args[0], T.elem(ty))
 
     def _default_assigned(self, ty: Ty, annots: dict) -> bool:
         return T.is_collection(ty) and ty.kind != "tuple" or ty.kind in ("maybe", "channel") or "size" in annots
@@ -2321,7 +2349,7 @@ class Checker:
         seen: list[str] = []
         for c in s.catches:
             self.unassigned = set(before)
-            if seen_catch_all:
+            if seen_catch_all and c.type_name != "TaskPanicked":      # (Error doesn't catch a task's panic)
                 self.err("FX0615", "this catch can never run: an earlier catch already catches every error",
                          c.span)
             if c.type_name is None or c.type_name == "Error":
@@ -3260,7 +3288,21 @@ class Checker:
             for a in e.args:
                 self.expr(a.value)
             return T.UNKNOWN
-        self.err("FX0465", "this can't be called", e.span)
+        # any other expression that gives a function: adder(10)(1), handlers[0](req)
+        ft = self.expr(f)
+        if ft.kind == "func" and len(ft.args) == 2:
+            params_t, ret = ft.args
+            ptys = list(params_t.args)
+            e.kind = "value"
+            if len(e.args) != len(ptys):
+                self.err("FX0464", f"this function takes {len(ptys)} value(s), {len(e.args)} given", e.span)
+            for a, pt in zip(e.args, ptys):
+                self.require_assignable(self.expr(a.value, pt), pt, a.value.span, "this argument")
+            return ret
+        if not T.is_unknown(ft):
+            self.err("FX0465", f"this can't be called: it is {ft}, not a function", e.span)
+        for a in e.args:
+            self.expr(a.value)
         return T.UNKNOWN
 
     def _fails_check(self, e: A.Call, fi: FuncInfo) -> None:
@@ -3380,11 +3422,20 @@ class Checker:
             if fi is None:
                 return
             self.ensure_signature(fi, v.span)
-            ok = len(fi.params) == len(want_params.args) and \
-                all(T.assignable(w, pi.ty) for w, pi in zip(want_params.args, fi.params)) and \
+            n = len(want_params.args)
+            # parameters after the expected ones whose type is a @service are handed over by the program
+            # (classes.fx3 7b): a handler `Function(Request req, Orders orders)` gets the one Orders
+            extra = fi.params[n:]
+            services = [x.ty.name for x in extra if x.ty.kind == "class" and not x.has_default and
+                        "service" in self.classes.get(x.ty.name, ClassInfo("")).annots]
+            ok = len(fi.params) >= n and len(services) == len(extra) and \
+                all(T.assignable(w, pi.ty) for w, pi in zip(want_params.args, fi.params[:n])) and \
                 T.assignable(fi.return_ty, want_ret)
             if not ok:
-                self.err("FX0479", f"`{fi.name}` must be a {want} to be used here", v.span)
+                self.err("FX0479", f"`{fi.name}` must be a {want} to be used here", v.span,
+                         fix="extra parameters can only be @service classes, which the program hands over")
+            elif services:
+                v.inject = services  # type: ignore[attr-defined]
             v.ty = p.ty
             return
         if t.kind == "func":
@@ -3396,6 +3447,9 @@ class Checker:
                      fix="pass the name of a function, without ( )")
 
     def _ctor_call(self, e: A.Call, ci: ClassInfo, by_name: Optional[FuncInfo], expected: Optional[Ty] = None) -> Ty:
+        if ci.name == "TaskPanicked":
+            self.err("FX0785", "TaskPanicked is made by the runtime when a task panics; it can only be caught", e.span)
+            return T.class_ty(ci.name)
         if "service" in ci.annots:
             self.err("FX0782", f"{ci.name} is a @service: the program makes the one {ci.name}; get it with "
                      f"service({ci.name})", e.span)

@@ -1,0 +1,7 @@
+working 1
+second defer 1
+first defer 1
+1
+second defer -1
+first defer -1
+0

@@ -1,0 +1,23 @@
+import Json;
+
+class @derive(json) Item = Class() {
+    string @public name;
+    int @range(1, 99) @public qty;
+    float? @public price;
+}
+
+function[<>|<>] @entry main = Function() {
+    Json j = Json.parse("{\"name\": \"pen\", \"qty\": 3, \"tags\": [\"a\", \"b\"], \"n\": null}") ?? Json.of(none);
+    print(j.get("name").asString(), j.get("qty").asInt(), j.get("tags").size(), j.get("n").isNull());
+    print(j.get("missing").isNull(), j.at(5).isNull());
+    Item it = Item.fromJson(Json.parse("{\"name\": \"cup\", \"qty\": 2}") ?? Json.of(none)) ?? Item("none", 1, none);
+    print(it.name, it.qty, it.price);
+    print(Json.stringify(it.toJson()));
+    print(Json.stringify({"b": [1, 2], "a": true}));
+    try {
+        Item bad = Item.fromJson(Json.parse("{\"name\": 5, \"qty\": 100}") ?? Json.of(none));
+        print(bad.name);
+    } catch (ValidationError e) {
+        print(e.fields);
+    }
+}

@@ -1,0 +1,22 @@
+function[<>|<>] @entry main = Function() {
+    repeat(3) { print("times"); }
+    repeat(int i in 0..10 step 3) { print("step", i); }
+    repeat(int i in 5..=1 step -2) { print("down", i); }
+    int n = 0;
+    repeat(n < 3) { n += 1; }
+    print("while", n);
+    int k = 10;
+    repeat @atleastonce (k < 3) { k += 1; }
+    print("do-while", k);
+    for (int i = 0; i < 6; i++) {
+        if (i == 1) { skip; }
+        if (i == 4) { stop; }
+        print("for", i);
+    }
+    int tries = 0;
+    repeat() {
+        tries += 1;
+        if (tries == 3) { stop; }
+    }
+    print("forever stopped at", tries);
+}

@@ -1,0 +1,10 @@
+// as: checked (a panic if it doesn't fit); as?: a maybe; as!: wraps. Float to int goes toward zero.
+function[<>|<>] @entry main = Function() {
+    int big = 300;
+    u8? a = big as? u8;
+    u8 b = 200 as u8;
+    u8 c = big as! u8;
+    print(a, b, c);
+    print(3.99 as int, -3.99 as int, 7 as float);
+    print(round(2.5), round(-2.5), round(3.4), floor(-1.5), ceil(-1.5));
+}

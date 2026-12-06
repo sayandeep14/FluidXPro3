@@ -1,0 +1,8 @@
+// Floats print in their shortest round-trip form, with .0 for whole numbers (targets.fx3 2b).
+function[<>|<>] @entry main = Function() {
+    print(1.0, 0.1, 2.5, -3.0, 100.0);
+    print(0.1 + 0.2, 1.0 / 3.0, 2.0 / 3.0);
+    print(1e16, 1e15, 2.5e-7, 0.0001, 0.00001);
+    print(123456789.0, 1e22, -0.5);
+    print([1.5, 2.0], f"{2.0}");
+}

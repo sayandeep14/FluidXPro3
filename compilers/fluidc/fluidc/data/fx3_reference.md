@@ -341,6 +341,7 @@ select {
 ```
 - A task may READ the variables around it but never change one unless it is `atomic<...>`, `locked<...>` or a channel (data race, FX0764); don't give a task `@ref` access to a local.
 - A group whose tasks can fail needs `@fails(...)` on the function or a `try` around it.
+- A task that panics: awaiting it (or ending its group) raises `TaskPanicked`, caught only with `catch (TaskPanicked e)` (not by `catch (Error e)`); uncaught it stops the program like any panic.
 - `atomic<T>` holds a whole number or a bool; for anything else use `locked<T>`.
 
 ## Services, validation, JSON, transactions
@@ -354,6 +355,8 @@ class @service Inventory = Class() {          // one per program, made before ma
     function[<string>|<int>] @fails(DbError) stockOf = Function(string item) { ... }
 }
 Inventory inv = service(Inventory);            // never Inventory(...)
+function[<Request, Inventory>|<Response>] stock = Function(Request req, Inventory inv) { ... }
+s.get("/stock", stock);                        // handler parameters after Request that are services are handed over
 
 class @derive(json) NewOrder = Class() {
     string @length(1, 80) @public item;        // also @range(a, b), @min, @max, @notEmpty, @pattern("..."), @email

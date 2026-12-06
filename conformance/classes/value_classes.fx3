@@ -1,0 +1,13 @@
+// @value classes are copied like numbers; ordinary objects are shared (classes.fx3 7, memory.fx3).
+class @value @derive(eq, print) Point = Class() { int @public x; int @public y; }
+
+function[<>|<>] @entry main = Function() {
+    Point a = Point(1, 2);
+    Point b = a;
+    b.x = 10;
+    print(a, b, a == Point(1, 2), a == b);
+    vector<Point> ps = [a];
+    Point c = ps[0];
+    c.y = 99;
+    print(ps, c);
+}

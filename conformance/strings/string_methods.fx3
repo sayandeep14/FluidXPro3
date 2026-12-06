@@ -1,0 +1,10 @@
+function[<>|<>] @entry main = Function() {
+    string csv = " a,b,,c ";
+    print(csv.trim().split(","), csv.trim().split(",").size());
+    print("one two  three".words(), "x\ny".lines());
+    print("hello".replace("l", "L"), "hello".startsWith("he"), "hello".endsWith("lo"));
+    print("hello".indexOf("l"), "hello".indexOf("z"), "banana".contains("nan"));
+    print("abc" * 3, "ab" + "cd", "Hi".lower(), "hi there".capitalize());
+    print("x".padLeft(4, '.'), "7".padLeft(3, '0'));
+    print("racecar".reverse(), "abc".chars());
+}

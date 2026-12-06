@@ -1,0 +1,5 @@
+function[<>|<>] @entry main = Function() {
+    print("tab:\tend", "quote:\"", "back\\slash", "brace:\{x\}");
+    print("line1\nline2");
+    print('x', "\u{48}\u{49}", "multi " + "part".upper());
+}

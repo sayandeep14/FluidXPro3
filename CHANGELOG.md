@@ -7,6 +7,19 @@ All notable changes are listed here. Versions follow [VERSIONING.md](VERSIONING.
 Milestones M1, "Safe & shippable", and M2, "Real projects" (see [ROADMAP.md](ROADMAP.md)).
 
 ### Added
+- **Conformance suite (E-33 Phase 4, E-17):**
+  - `conformance/` holds 63 programs with exact expected output, exit codes and stderr; every backend must match them. Run it with `tools/conformance.py --target <lang>|all`.
+  - CI runs it for Python in every job, and for every target in a job with the Go / Java / Rust / C++ toolchains.
+- **Phases 0–3 gaps closed:**
+  - **`TaskPanicked`:** awaiting a task that panicked raises it, and only `catch (TaskPanicked e)` catches it.
+  - **`service` blocks in `.fluid` files:** fluidc now accepts them.
+  - **Service parameters:** handlers and other functions passed as values can take `@service` parameters, which the program fills in.
+  - **`fluid review`:** lists target-specific code under its block.
+  - **IR:** lowers loop conditions and `case`s that need statements first.
+  - **Prompt:** the model is no longer told that enums and `async` are missing.
+- **The IR (E-33, Phase 3):**
+  - `fx3c ir file.fx3` prints the typed, desugared form every future backend reads. Copies, failure handling, maybe unwrapping and closure captures are explicit, and built-ins come from a fixed catalogue.
+  - A validator checks its invariants.
 - **Target-specific code (E-33, Phase 2):**
   - `@native(java = "...")` adds text for one target as written.
   - `@extern name = Native(params) { python = "native/x.py:f"; rust = "..."; }` gives a body per target.
@@ -125,6 +138,12 @@ Milestones M1, "Safe & shippable", and M2, "Real projects" (see [ROADMAP.md](ROA
 - **FL0503** for builds from the lock now lists the actual problems.
 
 ### Fixed
+- **Found by the conformance suite:**
+  - `@value` objects are now copied on assignment (they were shared).
+  - Error classes that inherit from a built-in error compile again (`message` was listed twice).
+  - `await task;` on its own line is no longer read as a declaration.
+  - Any expression that gives a function can be called (`adder(10)(1)`, `handlers[0](req)`).
+  - `vector<vector<int> @size(3) @init(0)> @size(3)` makes a grid: the inner size was ignored.
 - **Server:** when it's full, the 503 is no longer lost on Windows. The connection used to be closed with the request unread, which Windows turns into a reset. It's now closed gently, in the background, so the accept loop isn't slowed. Found by a flaky CI job (Windows, Python 3.10).
 - **`--ask` no longer regenerates code.** The ask level was part of each block's lock key, so building with `--ask=soft` and then running `fluid test` called the model again. Now it only decides when to ask. A question assumed at a softer level is asked when a later build needs an answer; keeping the default records it with no model call. Locks made by 0.3.0 at any level stay valid.
 - **CI:** `Math.hypot` now has an inspectable signature on Python < 3.14; `fluid doctor` falls back to ASCII marks when the terminal can't print ✓/✗ (Windows cp1252); the generated-code check looks for syntax errors and undefined names only, not style.

@@ -1,0 +1,17 @@
+// One print format for every value, on every target (targets.fx3 2b).
+enum Color = Enum { Red, Green }
+enum Shape = Enum { Circle(float radius), Point }
+class @derive(print) P = Class() { int x; string name; }
+
+function[<>|<>] @entry main = Function() {
+    print(true, false, none, 42, -7, 3.0, "text", 'c');
+    print([1, 2], ["a", "b"], [[1], [2, 3]], (1, "a"), (2.5,));
+    print({"b": 1, "a": 2}, {3, 1, 2});
+    int? m = none;
+    int? n = 5;
+    print(m, n, Color.Red, Shape.Circle(2.0), Shape.Point);
+    print(P(1, "x"), [P(2, "y")]);
+    print(f"{1 + 1} {[1, 2]} {"q"} {true}");
+    print();
+    print("a", "b", sep = "-");
+}

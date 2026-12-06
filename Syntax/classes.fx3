@@ -197,8 +197,11 @@ class @service Orders = Class() {
 //  - Web handlers, `every` jobs and other services get services the same
 //    way: a parameter of a @service type is injected (web blocks,
 //    FLUID_SPEC.md). `Orders orders = service(Orders);` gets one anywhere
-//    else, e.g. in main. (fx3c so far: service(...) everywhere; injecting
-//    handler parameters comes with the web block lowering.)
+//    else, e.g. in main. Wherever a function is passed as a value (a web
+//    handler, a Schedule job), parameters after the expected ones may be
+//    @service classes; the program hands them over on each call:
+//      function[<Request, Orders>|<Response>] list = Function(Request r, Orders orders) { ... }
+//      s.get("/orders", list);
 //  - A @provides function takes nothing and returns one object; it runs
 //    once, the first time something needs that type. What it gives is
 //    closed when the program ends, if it has close().

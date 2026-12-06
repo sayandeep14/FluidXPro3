@@ -1,0 +1,27 @@
+interface Shape = Interface {
+    function[<>|<float>] area;
+    function[<>|<string>] describe = Function() => f"area {round(this.area(), 2)}";
+}
+
+class Square = Class(implements = [Shape]) {
+    float side;
+    function[<>|<float>] area = Function() => this.side * this.side;
+}
+
+class Circle = Class(implements = [Shape]) {
+    float r;
+    function[<>|<float>] area = Function() => 3.14159 * this.r * this.r;
+    function[<>|<string>] describe = Function() => "a circle";
+}
+
+function[<vector<T>>|<float>] @generic(T: Shape) total = Function(vector<T> shapes) {
+    float sum = 0.0;
+    repeat(auto s in shapes) { sum += s.area(); }
+    return sum;
+}
+
+function[<>|<>] @entry main = Function() {
+    vector<Shape> all = [Square(2.0), Circle(1.0)];
+    repeat(auto s in all) { print(s.describe()); }
+    print(total([Square(1.0), Square(3.0)]));
+}

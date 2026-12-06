@@ -68,3 +68,42 @@ function[<>|<>] @entry main = Function() { print("main ran"); }
     proc = run_fx3(src)
     assert proc.returncode == 1
     assert "main ran" not in proc.stdout and "a service couldn't start" in proc.stderr
+
+
+HANDLER = """import Server;
+import Http;
+
+class @service Counter = Class() {
+    atomic<int> @public hits = 0;
+}
+
+function[<Request, Counter>|<Response>] count = Function(Request req, Counter counter) {
+    counter.hits += 1;
+    return Response.text(f"hits {counter.hits}");
+}
+
+function[<>|<>] @entry main = Function() {
+    Server s = Server.create(port = 0);
+    s.get("/count", count);
+    s.start();
+    try {
+        HttpResponse a = Http.get(f"http://127.0.0.1:{s.port}/count");
+        HttpResponse b = Http.get(f"http://127.0.0.1:{s.port}/count");
+        print(a.body, b.body, service(Counter).hits);
+    } catch (NetworkError e) {
+        print("network", e.message);
+    }
+    s.stop();
+}
+"""
+
+
+def test_web_handlers_get_their_services():
+    proc = run_fx3(HANDLER)
+    assert proc.returncode == 0, proc.stderr
+    assert proc.stdout == "hits 1 hits 2 2\n"
+
+
+def test_only_services_can_be_extra_handler_parameters():
+    bad = HANDLER.replace("class @service Counter", "class Counter").replace("service(Counter).hits", "0")
+    assert "FX0479" in error_codes(bad)

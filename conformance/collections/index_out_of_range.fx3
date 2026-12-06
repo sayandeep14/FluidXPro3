@@ -1,0 +1,5 @@
+function[<>|<>] @entry main = Function() {
+    vector<int> v = [1, 2, 3];
+    print(v[2]);
+    print(v[3]);
+}

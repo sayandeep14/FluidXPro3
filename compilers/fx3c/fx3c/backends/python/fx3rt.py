@@ -67,6 +67,15 @@ class Panic(Exception):
     """A bug: stops the program. Never caught by `catch`."""
 
 
+class TaskPanicked(Panic):
+    """Awaiting a task (or ending a group) whose task panicked (concurrency.fx3 section 2). Still a panic,
+    but the one that `catch (TaskPanicked e)` can catch; `catch (Error e)` doesn't."""
+
+    def __init__(self, message: str = ""):
+        super().__init__(f"a task panicked: {message}")
+        self.message = message
+
+
 def panic(message: str = "panic") -> NoReturn:
     raise Panic(message)
 
@@ -499,7 +508,7 @@ class Task:
     def result(self):
         self._done.wait()
         if self._error is not None:
-            raise self._error
+            raise _as_task_error(self._error)
         return self._result
 
     def cancel(self) -> None:
@@ -507,6 +516,13 @@ class Task:
 
     def is_done(self) -> bool:
         return self._done.is_set()
+
+
+def _as_task_error(e: BaseException) -> BaseException:
+    """What the code waiting for a task sees: its fx3 error as it is, a panic as TaskPanicked."""
+    if isinstance(e, (Error, TaskPanicked)):
+        return e
+    return TaskPanicked(_panic_message(e) or f"{type(e).__name__}: {e}")
 
 
 def spawn(fn, *args, **kwargs) -> Task:
@@ -588,7 +604,7 @@ class Group:
         for t in self._tasks:
             t._done.wait()
         if error is None and self._first is not None:
-            raise self._first
+            raise _as_task_error(self._first)
         return False
 
 
@@ -836,6 +852,10 @@ def copy(x):
         return x.copy()
     if isinstance(x, set):
         return set(x)
+    if getattr(type(x), "_fx_value", False):      # a @value object: copied like a number (memory.fx3)
+        new = object.__new__(type(x))
+        new.__dict__.update({k: copy(v) for k, v in vars(x).items()})
+        return new
     return x
 
 

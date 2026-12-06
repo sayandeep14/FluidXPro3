@@ -16,7 +16,7 @@ import pytest
 from fx3c.driver import compile_source
 
 ROOT = Path(__file__).resolve().parents[3]
-CORPUS = sorted([*(ROOT / "compilers" / "fx3c" / "tests" / "programs").glob("*.fx3"),
+CORPUS = sorted([*(ROOT / "conformance").glob("*/*.fx3"),
                  *(ROOT / "Syntax").glob("*.fx3"), *(ROOT / "compilers" / "fx3c" / "examples").glob("*.fx3")])
 TOKENS = ["{", "}", "(", ")", "[", "]", "<", ">", ";", ",", ".", "?", "??", "?.", "@", "=", "==", "+", "-",
           "~/", "/", "*", "%", "..", "..=", '"', "'", "f\"", "`", "\\", "//", "/*", "*/", "\n", " ", "0", "1e999",

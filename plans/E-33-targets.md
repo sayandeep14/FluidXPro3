@@ -281,14 +281,15 @@ function[<bytes>|<string>] @extern hashBlake3 = Native(rust = "blake3::hash", go
     - `group` (with `@limit`; a failure cancels the rest), and `select` (receive, send, `after`, `default`)
     - Checks: failures are handled at `await`; `locked` is used only inside `with`; tasks may not write captured or `@ref` locals (FX0760–FX0770)
     - Python uses one thread per task, and tasks get copies of collections
-    - Not yet: catching `TaskPanicked`, `@timeout`, `@concurrent` maps, deadlock and dropped-task warnings
+    - `TaskPanicked` (2026-12-04): awaiting a task that panicked raises it; only `catch (TaskPanicked e)` catches it
+    - Not yet: `@timeout`, `@concurrent` maps, deadlock and dropped-task warnings
   - [x] services, field constraints, JSON, transactions (2026-11-04):
     - `@service` classes: fields handed over from other services or `@provides` functions; created in order before `main`; cycles are FX0772; `service(T)`; a service's plain fields can't change (FX0773)
     - field constraints (`@range` / `@min` / `@max` / `@length` / `@notEmpty` / `@pattern` / `@email`): a panic in the constructor, a `ValidationError` from `fromJson`
     - `@derive(json)` gives `fromJson` / `toJson`
     - `@transactional` (nested calls join the outer transaction)
     - Server: 400 for `ValidationError` / `FormatError`; 500 without details
-    - Not yet: injecting handler parameters (needs the web-block lowering)
+    - Service parameters (2026-12-04): a function passed as a value (a web handler, a Schedule job) may take extra parameters of `@service` types, and the program hands them over on each call. In the IR this is an explicit wrapper function.
   - [x] closure capture rules (2026-11-04):
     - a function value reads variables when it runs, and its writes are seen outside
     - each step of `repeat(x in ...)` has its own loop variable (Python binds it when the function value is made)
@@ -298,12 +299,26 @@ function[<bytes>|<string>] @extern hashBlake3 = Native(rust = "blake3::hash", go
     - Python: native text as written (imports go to the top); files copied into the output; examples run when there's a python body
     - `fx3c check --native` lists every use; FX0783, FX0784, FX1004, FX1006
     - fluidc sends back blocks that use them without being asked
-    - Not yet: listing them in `fluid review`
+    - `fluid review` lists them under their block (2026-12-04)
   - Each feature comes with fluidc reference examples so the model uses it.
-- [ ] **Phase 3: IR (L).**
+- [x] **Phase 3: IR (L).** Done 2026-11-14: `fx3c/ir/` (nodes, lower, printer, validate) and `fx3c ir file.fx3`.
+  - Every expression is typed, and every name resolves to a local (unique per function), a global, a function or a class.
+  - Copies, `Unwrap`, failure handling (`Propagate`, `OrElse`, `Coalesce`, the failures of each call) and closure captures (read / cell / value) are all explicit.
+  - Method-bank calls and built-ins are `Intrinsic`s from a fixed catalogue (documented in `ir/nodes.py`).
+  - `switch` is `Match`. The task variables of a `group` are declared before it, and a retyped loose variable becomes a new variable, for block-scoped, statically typed targets.
+  - Every `tests/programs` file and all four playground apps (model-written, one of them multi-file) lower to IR that passes the validator.
+  - A loop condition or case pattern that needs statements first is lowered too: as a `loop` that checks at the top (so `continue` re-checks), with a first-pass flag for do-while, or as an if-chain for `case` (2026-12-04).
   - Lowering for everything fx3c checks, plus an IR printer (`fx3 show --ir`) and tests.
   - The Python backend stays on the AST for now. Moving it to the IR later is a separate, measured step.
-- [ ] **Phase 4: conformance suite, E-17 (M).**
+- [x] **Phase 4: conformance suite, E-17 (M).** Done 2026-12-04: `conformance/` (63 cases in 14 areas), `tools/conformance.py`, a CI job with the Go / Java / Rust / C++ toolchains.
+  - Writing the expected outputs from the spec found and fixed:
+    - `@value` classes weren't copied on assignment
+    - error classes inheriting from a built-in error didn't compile to valid Python
+    - `await t;` as a statement was read as a declaration
+    - a function-valued expression couldn't be called (`adder(10)(1)`)
+    - a grid's inner `@size` / `@init` was ignored
+    - a spec gap: how a character prints inside a collection
+  - Python passes all of them.
   - About 80 programs in `tests/conformance/` with expected stdout, stderr and exit code, covering every feature from Phase 2.
   - Python must pass all of them.
   - CI installs Go, a JDK, Rust and CMake.

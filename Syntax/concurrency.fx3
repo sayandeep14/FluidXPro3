@@ -53,8 +53,10 @@ job.cancel();                                  // cooperative cancellation
 //  the code that started it can't change them under it.
 //  A panic inside a task stops only that task. Awaiting it then fails with
 //  TaskPanicked (the one place a panic can be caught; errors.fx3).
-//  (fx3c so far: awaiting re-raises the panic itself; catching it as
-//  TaskPanicked comes later.)
+//  [LOCK] TaskPanicked is caught only by name, catch (TaskPanicked e); a
+//  catch (Error e) doesn't catch it, and nothing is forced to handle it.
+//  Not caught, it is a panic like any other (exit 101). Only the runtime
+//  makes one (FX0785). e.message is the task's panic message.
 
 
 // ---------------------------------------------------------------------

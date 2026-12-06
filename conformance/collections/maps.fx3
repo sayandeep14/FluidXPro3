@@ -1,0 +1,8 @@
+function[<>|<>] @entry main = Function() {
+    map<string, int> @default(0) count = {};
+    repeat(auto w in "a b a c b a".words()) { count[w] += 1; }
+    print(count, count["missing"]);
+    map<string, int> ages = {"Sam": 25};
+    print(ages.getOr("Ria", -1), ages.has("Sam"), ages.size());
+    print(ages.get("Sam"));
+}

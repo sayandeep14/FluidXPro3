@@ -1,0 +1,8 @@
+function[<>|<>] @entry main = Function() {
+    u8 small = 255;
+    i32 mid = -2147483648;
+    u64 large = 18446744073709551615;
+    print(small, mid, large);
+    print(2 ** 10, 2 ** 62, 10 ** 0);
+    print(abs(-5), min(3, 1, 2), max(3, 1, 2), sum([1, 2, 3]));
+}

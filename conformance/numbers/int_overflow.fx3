@@ -1,0 +1,8 @@
+// int is 64-bit everywhere, and overflow is an error (a panic), never a silent wrap (targets.fx3 2a).
+function[<>|<>] @entry main = Function() {
+    int big = 9223372036854775807;
+    print(big);
+    print(big - 1 + 1);
+    int boom = big + 1;
+    print("never printed", boom);
+}

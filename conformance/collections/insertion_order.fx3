@@ -1,0 +1,16 @@
+// Maps and sets iterate and print in insertion order on every target (targets.fx3 2d).
+function[<>|<>] @entry main = Function() {
+    map<string, int> m = {"zeta": 1, "alpha": 2};
+    m["mid"] = 3;
+    m["alpha"] = 20;            // changing a value keeps its place
+    print(m);
+    m.remove("zeta");
+    m["zeta"] = 1;              // removed and added again: now last
+    repeat([string k, int v] in m) { print(k, v); }
+    print(m.keys(), m.values());
+    set<int> s = {30, 10, 20};
+    s.add(10);
+    s.add(5);
+    print(s, s.contains(20));
+    repeat(auto x in s) { print(x); }
+}

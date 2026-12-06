@@ -1,0 +1,8 @@
+// ~/ is floor division and % is floor modulo on every target (targets.fx3 2a):
+// Go, Java, C++ and Rust truncate toward zero natively, so they need helpers.
+function[<>|<>] @entry main = Function() {
+    print(7 ~/ 2, -7 ~/ 2, 7 ~/ -2, -7 ~/ -2);
+    print(7 % 3, -7 % 3, 7 % -3, -7 % -3);
+    print(0 ~/ 5, 0 % 5, 6 ~/ 3, -6 ~/ 3);
+    print(7 / 2, -7 / 2, 1 / 4);
+}

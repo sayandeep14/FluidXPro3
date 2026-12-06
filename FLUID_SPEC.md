@@ -37,7 +37,7 @@ main.fluid ──fluid build (LLM)──▶ main.fx3 ──fx3 build (determinis
 |-----------|---------|----------------|
 | `thing`   | a kind of data, with fields described in words | `class` (with `@derive`, `@range`, ...) |
 | `to`      | a function: `to name (inputs) -> output` + intent | `function` |
-| `service` | a long-lived part of the app with its own state and jobs, e.g. `service Inventory` with the things it keeps and the `to` lines it offers; other blocks that name it get it handed to them. *(Planned, E-33 Phase 2)* | `class @service` (one instance, injected; `classes.fx3` 7b) |
+| `service` | a long-lived part of the app with its own state and jobs, e.g. `service Inventory` with the things it keeps and the `to` lines it offers; other blocks that name it get it handed to them (`service(Name)` in the fx3, or a web handler's parameter) | `class @service` (one instance, injected; `classes.fx3` 7b) |
 | `check`   | a decision written as a table: `condition -> outcome` | `checker` + `switch` |
 | `flow`    | numbered steps, with failure behaviour | `pipeline` |
 | `ai`      | a function answered by a model **at runtime** | `function` that calls `Ai.ask` (stdlib) |

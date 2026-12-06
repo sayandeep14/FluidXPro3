@@ -71,6 +71,8 @@ int m = -7 % 3;             //  2 on every target
 //    bool       true / false
 //    none       none
 //    string     as is (inside collections: "quoted")
+//    char       as is (inside collections: "a", like a one-character
+//               string; fixed 2026-12-04 by the conformance suite)
 //    vector     [1, 2, 3]        set   {1, 2, 3}        map  {"a": 1}
 //    tuple      (1, "a")
 //    maybe      the value, or none
@@ -238,8 +240,8 @@ function[<vector<u8>>|<string>] @extern blake3 = Native(vector<u8> data) {
 //   - Building for a target that an @extern function has no body for is
 //     an error (FX1004). @native text for other targets is ignored.
 //   - fx3c doesn't check what's inside @native / Native text. Every use is
-//     listed by `fx3c check --native`, and counts as @unsafe (memory.fx3)
-//     for policies (E-25). (Listing it in `fluid review` comes later.)
+//     listed by `fx3c check --native` and under its block in `fluid
+//     review`, and counts as @unsafe (memory.fx3) for policies (E-25).
 //   - An @extern function is written at the top level of a file, and
 //     needs a signature (FX0783). Target names are checked (FX0784). A
 //     file:function body whose file is missing is FX1006.
