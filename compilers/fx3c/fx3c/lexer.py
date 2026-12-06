@@ -195,6 +195,14 @@ class Lexer:
             self._err("`@` must be followed by an annotation name", line, col)
         self._add(ANNOT, name, line, col, "@" + name)
 
+    def _radix(self, text: str, base: int, what: str, line: int, col: int) -> int:
+        """The value of 0x.. / 0b.. / 0o..; `0x` with no digits is an error, not a crash."""
+        digits = text[2:].replace("_", "")
+        if not digits:
+            self._err(f"`{text}` needs {what} digits after it", line, col, len(text),
+                      fix=f"write a number like {text[:2]}{'ff' if base == 16 else '1'}, or remove {text[:2]}")
+        return int(digits, base)
+
     def _number(self, line: int, col: int) -> None:
         start = self.pos
         src = self.src
@@ -203,18 +211,17 @@ class Lexer:
             self._advance(2)
             while self._peek() and (self._peek() in "0123456789abcdefABCDEF_"):
                 self._advance()
-            digits = src[start + 2:self.pos].replace("_", "")
-            value: object = int(digits, 16)
+            value: object = self._radix(src[start:self.pos], 16, "hex", line, col)
         elif src.startswith(("0b", "0B"), self.pos):
             self._advance(2)
             while self._peek() in ("0", "1", "_"):
                 self._advance()
-            value = int(src[start + 2:self.pos].replace("_", ""), 2)
+            value = self._radix(src[start:self.pos], 2, "binary", line, col)
         elif src.startswith(("0o", "0O"), self.pos):
             self._advance(2)
             while self._peek() and self._peek() in "01234567_":
                 self._advance()
-            value = int(src[start + 2:self.pos].replace("_", ""), 8)
+            value = self._radix(src[start:self.pos], 8, "octal", line, col)
         else:
             def digits() -> None:
                 while True:

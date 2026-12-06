@@ -7,6 +7,5 @@
   "compilers/fx3c/fx3c/backends/python/fx3std.py": 2,
   "compilers/fx3c/fx3c/checker.py": 60,
   "compilers/fx3c/fx3c/cli.py": 5,
-  "compilers/fx3c/fx3c/lexer.py": 2,
   "compilers/fx3c/fx3c/parser.py": 41
 }
