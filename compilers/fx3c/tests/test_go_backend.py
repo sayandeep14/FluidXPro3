@@ -59,7 +59,8 @@ def _run(source: str, tmp_path: Path, name: str = "prog.fx3", args: tuple = ()) 
     built = subprocess.run(res.output.build_command, cwd=tmp_path, capture_output=True, text=True,
                            env={**__import__("os").environ, "GOTOOLCHAIN": "local"})
     assert built.returncode == 0, built.stderr
-    return subprocess.run([*res.output.run_command, *args], cwd=tmp_path, capture_output=True, text=True)
+    exe = str(tmp_path / res.output.run_command[0])         # absolute: Windows ignores cwd for this path
+    return subprocess.run([exe, *res.output.run_command[1:], *args], cwd=tmp_path, capture_output=True, text=True)
 
 
 @pytest.mark.skipif(not HAS_GO, reason="needs the Go toolchain")
@@ -84,3 +85,22 @@ def test_a_panic_names_the_fx3_line(tmp_path):
     p = _run(src, tmp_path, "where.fx3")
     assert p.returncode == 101 and p.stdout == "1\n"
     assert "panic: index out of range" in p.stderr and "where.fx3:4" in p.stderr
+
+
+@pytest.mark.skipif(not HAS_GO, reason="needs the Go toolchain")
+def test_memo_keeps_results(tmp_path):
+    src = ('function[<int>|<int>] @memo fib = Function(int n) {\n'
+           '    if (n < 2) { return n; }\n'
+           '    return fib(n - 1) + fib(n - 2);\n'
+           '}\n'
+           'function[<>|<>] @entry main = Function() { print(fib(90)); }\n')
+    p = _run(src, tmp_path)               # without the cache this would run for centuries
+    assert p.returncode == 0 and p.stdout == "2880067194370816120\n"
+
+
+def test_services_are_reported_until_step_2():
+    src = ('class @service Clock = Class() { int @public ticks = 0; }\n'
+           'function[<>|<>] @entry main = Function() { Clock c = service(Clock); print(c.ticks); }\n')
+    assert compile_source(src, "s.fx3", check_only=True).ok
+    res = compile_source(src, "s.fx3", target="go")
+    assert not res.ok and "@service class Clock" in res.report()

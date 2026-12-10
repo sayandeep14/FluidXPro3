@@ -86,6 +86,8 @@ def run_case(case: Case, target: str, timeout: float = 120.0) -> tuple[Result, s
         cmd = list(res.output.run_command) or [sys.executable, res.output.entry_file]
         if cmd and cmd[0] in ("python", "python3"):
             cmd[0] = sys.executable
+        elif cmd and cmd[0].startswith("."):     # a built program: absolute (Windows ignores cwd for this)
+            cmd[0] = str(Path(tmp) / cmd[0])
         cmd += (["--fx3-test"] if case.mode == "test" else []) + case.args
         env = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONDONTWRITEBYTECODE": "1", "GOTOOLCHAIN": "local"}
         if res.output.build_command:

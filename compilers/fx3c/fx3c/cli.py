@@ -121,7 +121,8 @@ def _run(args, extra: list[str]) -> int:
             built = subprocess.call(res.output.build_command, cwd=out_dir)
             if built != 0:
                 return built
-            return subprocess.call([*res.output.run_command, *extra], cwd=out_dir)
+            exe = str(out_dir.resolve() / res.output.run_command[0])     # Windows ignores cwd for this path
+            return subprocess.call([exe, *res.output.run_command[1:], *extra], cwd=out_dir)
         cmd = [sys.executable, res.output.entry_file, *extra]
         return subprocess.call(cmd, cwd=out_dir)
 

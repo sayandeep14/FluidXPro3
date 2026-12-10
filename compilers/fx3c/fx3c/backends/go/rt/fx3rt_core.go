@@ -1420,3 +1420,36 @@ func fxArithAny[T any](op string, a, b T) T {
 }
 
 func fxExitProcess(code int) { os.Exit(code) }
+
+// FxMemo: the cache of a @memo function (its results, by arguments).
+type FxMemo struct {
+	mu sync.Mutex
+	m  map[any]any
+}
+
+func fxMemoKey(args ...any) any {
+	if len(args) == 1 {
+		return fxKey(args[0])
+	}
+	parts := make([]string, len(args))
+	for i, a := range args {
+		parts[i] = fxRepr(a)
+	}
+	return "\x00" + strings.Join(parts, "\x00")
+}
+
+func fxMemoGet(c *FxMemo, key any) (any, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	v, ok := c.m[key]
+	return v, ok
+}
+
+func fxMemoPut(c *FxMemo, key any, v any) {
+	c.mu.Lock()
+	if c.m == nil {
+		c.m = map[any]any{}
+	}
+	c.m[key] = v
+	c.mu.Unlock()
+}
