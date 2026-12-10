@@ -7,6 +7,11 @@ All notable changes are listed here. Versions follow [VERSIONING.md](VERSIONING.
 Milestones M1, "Safe & shippable", and M2, "Real projects" (see [ROADMAP.md](ROADMAP.md)).
 
 ### Added
+- **Go backend (E-33 Phase 5, step 1):**
+  - `fx3c build --target go` / `fx3c run --target go` turn the IR into a Go module, with the runtime in `fx3c/backends/go/rt/`.
+  - It covers the core language, concurrency (tasks, groups, channels, select, atomic / locked), and Math, Random, Time, Json, `@derive(json)` with validation, File, Path, Csv, Env and Log.
+  - 60 of the 63 conformance cases pass on Go. The 3 that use Db / Http / Server are marked pending (step 2).
+  - Backends can now have a build step (`Output.build_command`), and a conformance case can list targets it's `"pending"` on, with the reason.
 - **Conformance suite (E-33 Phase 4, E-17):**
   - `conformance/` holds 63 programs with exact expected output, exit codes and stderr; every backend must match them. Run it with `tools/conformance.py --target <lang>|all`.
   - CI runs it for Python in every job, and for every target in a job with the Go / Java / Rust / C++ toolchains.
@@ -138,6 +143,9 @@ Milestones M1, "Safe & shippable", and M2, "Real projects" (see [ROADMAP.md](ROA
 - **FL0503** for builds from the lock now lists the actual problems.
 
 ### Fixed
+- **Found by the Go backend:**
+  - The IR now keeps module-level unpacking (`auto [a, b] = pair;` at the top of a file) and a map's `@default` in `modifyAt`.
+  - `targets.fx3` said a negative index is an error, against `collections.fx3` (-1 is the last element); corrected.
 - **Found by the conformance suite:**
   - `@value` objects are now copied on assignment (they were shared).
   - Error classes that inherit from a built-in error compile again (`message` was listed twice).

@@ -7,8 +7,11 @@
 
 A case is conformance/<area>/<name>.fx3 with:
     <name>.out     the exact stdout
-    <name>.json    optional: {"exit": 101, "stderr": ["lines it must contain"], "mode": "test", "args": [...]}
-                   (default: exit 0, stderr not checked, run the program normally)
+    <name>.json    optional: {"exit": 101, "stderr": ["lines it must contain"], "mode": "test", "args": [...],
+                   "pending": {"go": "why"}} (default: exit 0, stderr not checked, run the program normally)
+
+A target listed in "pending" doesn't support the case yet, for the reason given: it is reported as pending
+(not a failure). When it starts passing, the runner says so, so the entry gets removed.
 
 Expected outputs are written from the spec (Syntax/targets.fx3 section 2), not copied from one backend's output,
 so a difference means a bug in the backend. `--update` rewrites .out files from a target's output: only for new
@@ -42,6 +45,7 @@ class Case:
     stderr: list[str] = field(default_factory=list)
     mode: str = "run"                 # run | test (--fx3-test)
     args: list[str] = field(default_factory=list)
+    pending: dict[str, str] = field(default_factory=dict)     # target -> why it can't pass yet
 
     @property
     def name(self) -> str:
@@ -52,7 +56,7 @@ class Case:
 class Result:
     case: Case
     target: str
-    status: str                       # pass | fail | skip
+    status: str                       # pass | fail | skip | pending
     detail: str = ""
 
 
@@ -63,7 +67,8 @@ def cases(pattern: str = "") -> list[Case]:
         meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}
         out_path = p.with_suffix(".out")
         c = Case(p, out_path.read_text(encoding="utf-8") if out_path.exists() else "", meta.get("exit", 0),
-                 list(meta.get("stderr", [])), meta.get("mode", "run"), list(meta.get("args", [])))
+                 list(meta.get("stderr", [])), meta.get("mode", "run"), list(meta.get("args", [])),
+                 dict(meta.get("pending", {})))
         if pattern in c.name:
             out.append(c)
     return out
@@ -81,8 +86,20 @@ def run_case(case: Case, target: str, timeout: float = 120.0) -> tuple[Result, s
         cmd = list(res.output.run_command) or [sys.executable, res.output.entry_file]
         if cmd and cmd[0] in ("python", "python3"):
             cmd[0] = sys.executable
+        elif cmd and cmd[0].startswith("."):     # a built program: absolute (Windows ignores cwd for this)
+            cmd[0] = str(Path(tmp) / cmd[0])
         cmd += (["--fx3-test"] if case.mode == "test" else []) + case.args
-        env = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONDONTWRITEBYTECODE": "1"}
+        env = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONDONTWRITEBYTECODE": "1", "GOTOOLCHAIN": "local"}
+        if res.output.build_command:
+            try:
+                built = subprocess.run(res.output.build_command, cwd=tmp, capture_output=True, text=True,
+                                       encoding="utf-8", timeout=timeout, env=env)
+            except FileNotFoundError:
+                return Result(case, target, "skip", f"{res.output.build_command[0]} isn't installed"), ""
+            except subprocess.TimeoutExpired:
+                return Result(case, target, "fail", f"the build timed out after {timeout:.0f}s"), ""
+            if built.returncode != 0:
+                return Result(case, target, "fail", "doesn't build:\n" + (built.stdout + built.stderr)[-4000:]), ""
         try:
             proc = subprocess.run(cmd, cwd=tmp, capture_output=True, text=True, encoding="utf-8",
                                   timeout=timeout, env=env)
@@ -122,9 +139,14 @@ def main(argv: list[str] | None = None) -> int:
     targets = list(TARGETS) if args.target == "all" else [args.target]
     failed = 0
     for target in targets:
-        counts = {"pass": 0, "fail": 0, "skip": 0}
+        counts = {"pass": 0, "fail": 0, "skip": 0, "pending": 0}
         for c in selected:
             r, actual = run_case(c, target)
+            if target in c.pending:
+                if r.status == "pass":
+                    print(f"NOTE  {target:6} {c.name} passes now: remove \"{target}\" from its \"pending\"")
+                elif r.status == "fail":
+                    r.status = "pending"
             counts[r.status] += 1
             if r.status == "fail":
                 failed += 1
@@ -136,6 +158,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{target:6} skipped: no {target} backend yet")
         else:
             print(f"{target:6} {counts['pass']} passed, {counts['fail']} failed"
+                  + (f", {counts['pending']} pending" if counts["pending"] else "")
                   + (f", {counts['skip']} skipped" if counts["skip"] else ""))
     return 1 if failed else 0
 

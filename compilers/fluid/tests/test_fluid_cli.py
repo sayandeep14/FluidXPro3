@@ -99,10 +99,11 @@ def test_settings_reach_the_scaffold_schema():
 def test_target_flag(tmp_path, capfd):
     f = project(tmp_path)
     assert run_build(f, Recorder([reply()])).ok
-    # no go backend yet: the .fx3 is built from the lock (no model call) and the message says what's missing
-    assert fluid_main(["build", str(f), "--target", "golang", "--offline"]) == 1
+    # no rust backend yet: the .fx3 is built from the lock (no model call) and the message says what's missing
+    assert fluid_main(["build", str(f), "--target", "rs", "--offline"]) == 1
     err = capfd.readouterr().err
-    assert "fx3c has no go backend" in err and "8 reused" in err
+    assert "fx3c has no rust backend" in err and "8 reused" in err
+    assert fluid_main(["build", str(f), "--target", "golang", "--offline"]) == 0      # Go: E-33 Phase 5
     assert fluid_main(["build", str(f), "--target", "python", "--offline"]) == 0
     assert (tmp_path / "build" / "python" / "grades.py").exists()
     # fx3c itself: a planned target is a clear error, not an argparse one

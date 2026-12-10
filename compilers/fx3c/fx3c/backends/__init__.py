@@ -6,10 +6,12 @@ To add a language: subclass `Backend`, implement `emit`, and register it in BACK
 from __future__ import annotations
 
 from .base import Backend, BackendError
+from .go import GoBackend
 from .python import PythonBackend
 
 BACKENDS: dict[str, type[Backend]] = {
     "python": PythonBackend,
+    "go": GoBackend,
 }
 
 # Every target the language defines (Syntax/targets.fx3 section 1), in the order the backends are built
