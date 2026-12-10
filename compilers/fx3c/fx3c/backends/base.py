@@ -16,6 +16,7 @@ class Output:
     files: dict[str, str] = field(default_factory=dict)
     entry_file: str = ""
     run_command: list[str] = field(default_factory=list)
+    build_command: list[str] = field(default_factory=list)     # run first, in the output folder (go build)
 
 
 class Backend(ABC):

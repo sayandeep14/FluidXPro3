@@ -322,8 +322,12 @@ function[<bytes>|<string>] @extern hashBlake3 = Native(rust = "blake3::hash", go
   - About 80 programs in `tests/conformance/` with expected stdout, stderr and exit code, covering every feature from Phase 2.
   - Python must pass all of them.
   - CI installs Go, a JDK, Rust and CMake.
-- [ ] **Phase 5: first backend (L).**
-  1. The core language, then Math, Time, Json, File, Env and Log, until the conformance suite passes.
+- [ ] **Phase 5: first backend (L).** Go, in `fx3c/backends/go/` (it reads the IR) with its runtime in `rt/*.go`.
+  - Step 1 done 2026-12-10: Go passes 60 of the 63 conformance cases. The other 3 need Db / Http / Server (step 2) and are marked `"pending": {"go": ...}`.
+  - How it maps: int64 with checked helpers; `*FxList` / `*FxMap` / `*FxSet` (insertion order); `FxMaybe[T]`; structs, with an interface `C_I` and a self pointer for classes that have subclasses; `//line` directives so panics name the `.fx3` line.
+  - Failures are Go panics carrying the error object, and `try/catch` is `recover`. That is not what `targets.fx3` §2g says for Go ("errors are values"). What a program sees is the same (same error type, message and rules), and the suite checks that. Switching to `(T, error)` returns is possible later; it would change only the generated code.
+  - Found on the way: the IR lost two things the Python backend reads from the syntax tree (module-level unpacking, a map's `@default` in `modifyAt`). Both are fixed in the lowering. `targets.fx3` contradicted `collections.fx3` on negative indexes; corrected (-1 is the last element).
+  1. The core language, then Math, Time, Json, File, Env and Log, until the conformance suite passes. ✓
   2. Then Http, Server, Db, Schedule and Process.
   3. Then the playground apps (`grades`, `notes`, `shop`) build and run on it offline from their existing locks.
 - [ ] **Phase 6: the second, third and fourth backends.** The same steps for each; see question 1 for the order.

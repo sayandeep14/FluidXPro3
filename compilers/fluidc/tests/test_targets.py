@@ -26,9 +26,10 @@ def test_changing_the_target_needs_no_model_call(tmp_path):
     # --target, the file's `target` line and the target settings are all outside the lock key
     res = run_build(f, no_model, CliSettings(offline=True, target="go"))
     assert res.ok and not res.generated and len(res.reused) == 8
-    assert "FL0210" in codes(res)                # fx3c has no go backend yet: only the .fx3 is built
+    assert "FL0210" not in codes(res)            # fx3c has a Go backend (E-33 Phase 5)
     (tmp_path / "grades.fluid").write_text(GRADES.replace("target python", "target rust"), encoding="utf-8")
-    assert run_build(f, no_model, CliSettings(offline=True)).ok
+    res = run_build(f, no_model, CliSettings(offline=True))
+    assert res.ok and "FL0210" in codes(res)     # no rust backend yet: only the .fx3 is built
     (tmp_path / "fluid.config").write_text('{"target": {"rust": {"web": "axum"}}}', encoding="utf-8")
     assert run_build(f, no_model, CliSettings(offline=True)).ok
 
@@ -52,9 +53,9 @@ def test_locks_with_the_target_in_the_key_stay_valid(tmp_path, monkeypatch):
 def test_target_spellings_and_unknown_targets(tmp_path):
     assert [canonical_target(t) for t in ("golang", "C++", "rs", "jvm", "Python3", "go")] == \
         ["go", "cpp", "rust", "java", "python", "go"]
-    f = project(tmp_path, GRADES.replace("target python", "target golang"))
+    f = project(tmp_path, GRADES.replace("target python", "target rs"))
     res = run_build(f, Recorder([reply()]))
-    assert res.ok and "FL0210" in codes(res)
+    assert res.ok and "FL0210" in codes(res)          # a known target without a backend yet
     g = project(tmp_path / "b", GRADES.replace("target python", "target cobol"))
     assert "FL0211" in codes(run_build(g, no_model))
 

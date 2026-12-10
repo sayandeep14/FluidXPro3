@@ -40,6 +40,7 @@ include = ["fx3c*", "fluidc*", "fluid", "fluid.*"]
 
 [tool.setuptools.package-data]
 "fx3c.backends.python" = ["fx3rt.py", "fx3std.py"]
+"fx3c.backends.go" = ["rt/*.go"]
 fluidc = ["data/*"]
 
 [tool.pytest.ini_options]

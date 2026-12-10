@@ -134,6 +134,28 @@ class Lowerer:
                         m.init += self.flush()
                         m.init.append(I.Assign(I.GlobalRef(sym.ty, self.module, sym.name), init, line=s.span.line))
                 continue
+            if isinstance(s, A.UnpackDecl):
+                # module-level names from unpacking are globals: unpack into temporaries, then set them
+                value = self.expr(s.value)
+                targets: list[Optional[I.Local]] = []
+                sets: list[I.Stmt] = []
+                rest = None
+                for t in s.targets:
+                    if t.name == "_" or t.sym is None:
+                        if not t.rest:
+                            targets.append(None)
+                        continue
+                    g = I.Global(t.sym.name, t.sym.ty, module=self.module)
+                    m.globals.append(g)
+                    tmp = self.temp("u", t.sym.ty)
+                    if t.rest:
+                        rest = tmp
+                    else:
+                        targets.append(tmp)
+                    sets.append(I.Assign(I.GlobalRef(t.sym.ty, self.module, t.sym.name), I.Var(tmp.ty, tmp),
+                                         line=s.span.line))
+                m.init += self.flush() + [I.Unpack(targets, value, rest, line=s.span.line)] + sets
+                continue
             stmts = self.stmt(s)
             m.init += self.flush() + stmts
         if self.ck.entry is not None:
@@ -995,6 +1017,10 @@ class Lowerer:
                 args[name] = self.store(v)   # type: ignore[assignment]
             else:
                 args[name] = self.expr(v)
+        if e.target == "modifyAt" and kind == "map" and "default" not in args and isinstance(e.func.obj, A.Name):
+            d = getattr(e.func.obj.sym, "annots", {}).get("default") if e.func.obj.sym is not None else None
+            if d is not None and d.args:          # a map declared @default(v): a missing key starts at v
+                args["default"] = self.expr(d.args[0])
         recv = self.expr(e.func.obj)
         op = f"{kind}.{e.target}"
         if e.func.safe:                      # x?.size(): none when x is none

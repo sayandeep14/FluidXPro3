@@ -56,8 +56,11 @@ from General import @all;
 //  - `/` gives a float. `~/` is floor division and `%` is floor modulo
 //    (the sign follows the divisor). Go, Java, C++ and Rust truncate
 //    toward zero natively, so they use runtime helpers.
-//  - Indexes and sizes are int. Rust converts to usize with a check; a
-//    negative index is the same error as on every other target.
+//  - Indexes and sizes are int. A negative index counts from the end
+//    (-1 is the last element: collections.fx3); an index out of range is
+//    the same panic on every target. Rust converts to usize with a check.
+//    (Corrected 2026-12-06 by the Go backend: this line used to say a
+//    negative index was an error, against collections.fx3.)
 //  - float is IEEE 754 binary64 everywhere. Math results may differ in the
 //    last bit between C libraries; the conformance suite only prints
 //    rounded results of transcendental functions.

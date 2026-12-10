@@ -102,6 +102,7 @@ def cmd_ir(args) -> int:
 
 def cmd_build(args) -> int:
     res, path = _compile(args)
+    assert res.output is not None
     out_dir = Path(args.out) if args.out else path.parent / "build" / args.target
     files = write_output(res.output, out_dir)
     for f in files:
@@ -111,10 +112,16 @@ def cmd_build(args) -> int:
 
 def _run(args, extra: list[str]) -> int:
     res, path = _compile(args)
+    assert res.output is not None
     load_secrets(path.parent)          # e.g. ANTHROPIC_API_KEY for programs that use Ai
     with tempfile.TemporaryDirectory(prefix="fx3c-") as tmp:
         out_dir = Path(args.out) if args.out else Path(tmp)
         write_output(res.output, out_dir)
+        if res.output.build_command:
+            built = subprocess.call(res.output.build_command, cwd=out_dir)
+            if built != 0:
+                return built
+            return subprocess.call([*res.output.run_command, *extra], cwd=out_dir)
         cmd = [sys.executable, res.output.entry_file, *extra]
         return subprocess.call(cmd, cwd=out_dir)
 
@@ -129,6 +136,7 @@ def cmd_test(args) -> int:
 
 def cmd_show(args) -> int:
     res, _ = _compile(args)
+    assert res.output is not None
     print(res.output.files[res.output.entry_file], end="")
     return 0
 

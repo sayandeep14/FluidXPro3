@@ -12,7 +12,8 @@ python tools/conformance.py --list
 ```
 
 CI runs the suite for Python in every test job (`compilers/fx3c/tests/test_conformance.py`). A separate
-`conformance` job installs Go, a JDK, Rust and CMake and runs `--target all`.
+`conformance` job installs Go, a JDK, Rust and CMake and runs `--target all` (today: Python and Go; Go builds each
+case with `go build`).
 
 ## A case
 
@@ -21,7 +22,10 @@ CI runs the suite for Python in every test job (`compilers/fx3c/tests/test_confo
 | File | Holds |
 |---|---|
 | `<name>.out` | the exact stdout (required) |
-| `<name>.json` | optional: `{"exit": 101, "stderr": ["lines it must contain"], "mode": "test", "args": [...]}`. The default is exit 0, stderr not checked, and running the program normally. `"mode": "test"` runs it with `--fx3-test`. |
+| `<name>.json` | optional: `{"exit": 101, "stderr": ["lines it must contain"], "mode": "test", "args": [...], "pending": {"go": "why"}}`. The default is exit 0, stderr not checked, and running the program normally. `"mode": "test"` runs it with `--fx3-test`. |
+
+`"pending"` lists targets that can't pass the case yet, with the reason (today: Go, for Db / Http / Server). They are
+reported as pending, not as failures; once a pending case passes, the runner says so, so the entry gets removed.
 
 ## Rules
 

@@ -163,7 +163,7 @@ Plan: [plans/E-33-targets.md](plans/E-33-targets.md).
   Each is in the fluidc reference, so the model uses it. Details: [plans/E-33-targets.md](plans/E-33-targets.md).
 - [x] **Phase 3:** the IR (`fx3c/ir/`, `fx3c ir file.fx3`). It's typed and desugared, with copies, failure handling and closure captures explicit, and built-ins as a fixed catalogue. Every test program and playground app lowers to IR that passes the validator.
 - [x] **Phase 4:** the conformance suite (E-17): `conformance/`, `tools/conformance.py`, and a CI job with the Go / Java / Rust / C++ toolchains. 63 cases. Writing the expected outputs from the spec found 5 bugs and a spec gap, all fixed.
-- [ ] **Phase 5:** the Go backend.
+- [ ] **Phase 5:** the Go backend. Step 1 done (2026-12-10): `fx3c build --target go` / `fx3c run --target go`; 60 of 63 conformance cases pass, the rest wait for Db / Http / Server (step 2).
 - [ ] **Phase 6:** Java, then C++ (E-18), then Rust.
 - [ ] **Phase 7:** toolchain checks (E-34), native `fluid run`, and `fluid package` per target.
 
@@ -396,3 +396,4 @@ Each of these lands with tests, fluidc reference examples, and a backend conform
 | 2026-11-04 | E-33 | Phase 2 complete: enums, interfaces, generics, concurrency, services, field constraints, JSON, transactions, capture rules, ordered sets, `@native` / `@extern`. Server answers 400 for bad input (closes the gap from the gpt-5 build). 380+ tests, CI green |
 | 2026-11-14 | E-33 | Phase 3: the IR every backend will read. All 17 test programs and the 4 playground apps lower cleanly |
 | 2026-12-04 | E-33, E-17 | Phase 4: the conformance suite (63 cases, every rule of `targets.fx3`). It found 5 bugs in the Python backend and checker, and a spec gap; all fixed |
+| 2026-12-10 | E-33 | Phase 5 step 1: the Go backend (fx3c/backends/go, runtime in Go). 60 of 63 conformance cases pass; Db / Http / Server are step 2 |
